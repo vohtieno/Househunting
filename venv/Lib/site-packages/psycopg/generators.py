@@ -3,16 +3,16 @@ Generators implementing communication protocols with the libpq
 
 Certain operations (connection, querying) are an interleave of libpq calls and
 waiting for the socket to be ready. This module contains the code to execute
-the operations, yielding a polling state whenever there is to wait. The
-functions in the `waiting` module are the ones who wait more or less
+the operations, yielding a polling state whenever there is a need to wait. The
+functions in the `waiting` module are the ones that wait more or less
 cooperatively for the socket to be ready and make these generators continue.
 
 These generators yield `Wait` objects whenever an operation would block. These
-generators assume the connection fileno will not change. In case of the
+generators assume the connection fileno will not change. In the case of the
 connection function, where the fileno may change, the generators yield pairs
 (fileno, `Wait`).
 
-The generator can be restarted sending the appropriate `Ready` state when the
+The generator can be restarted by sending the appropriate `Ready` state when the
 file descriptor is ready. If a None value is sent, it means that the wait
 function timed out without any file descriptor becoming ready; in this case the
 generator should probably yield the same value again in order to wait more.
@@ -58,9 +58,26 @@ READY_RW = Ready.RW
 logger = logging.getLogger("psycopg")
 
 
-def _connect(conninfo: str) -> PQGenConn[PGconn]:
+def connect_start(conninfo: str) -> PGconn:
     """
-    Generator to create a database connection without blocking.
+    Start a database connection without blocking.
+
+    Return a connection to complete, for instance using `connect_poll()`.
+    """
+    conn = pq.PGconn.connect_start(conninfo.encode())
+    if conn.status == BAD:
+        err = conn.get_error_message(conninfo_encoding(conninfo))
+        raise e.OperationalError(f"connection is bad: {err}", pgconn=conn)
+
+    logger.debug("connection started: %s", conn)
+    return conn
+
+
+def _connect_poll(conn: PGconn, encoding: str = "utf-8") -> PQGenConn[None]:
+    """
+    Generator to complete a connection started by `connect_start()`.
+
+    `!encoding` is the encoding used to decode the error messages.
     """
     # To debug slowdown during connection:
     #
@@ -69,37 +86,43 @@ def _connect(conninfo: str) -> PQGenConn[PGconn]:
     #   >>> logging.basicConfig(level=logging.DEBUG, format='%(asctime)s %(message)s')
     #   >>> logging.getLogger("psycopg").setLevel(logging.DEBUG)
 
-    conn = pq.PGconn.connect_start(conninfo.encode())
-    logger.debug("connection started: %s", conn)
-    while True:
-        if conn.status == BAD:
-            encoding = conninfo_encoding(conninfo)
-            raise e.OperationalError(
-                f"connection is bad: {conn.get_error_message(encoding)}", pgconn=conn
-            )
+    # As per libpq docs, wait for the socket to be writable before polling.
+    status: int = POLL_WRITING
 
-        status = conn.connect_poll()
-        logger.debug("connection polled: %s", conn)
+    try:
+        while True:
+            if status == POLL_READING or status == POLL_WRITING:
+                wait = WAIT_R if status == POLL_READING else WAIT_W
+                while not (yield conn.socket, wait):
+                    pass
 
-        if status == POLL_READING or status == POLL_WRITING:
-            wait = WAIT_R if status == POLL_READING else WAIT_W
-            while not (yield conn.socket, wait):
-                pass
+            elif status == POLL_OK:
+                break
+            elif status == POLL_FAILED:
+                err = conn.get_error_message(encoding)
+                conn = e.finish_pgconn(conn)
+                raise e.OperationalError(f"connection failed: {err}", pgconn=conn)
+            else:
+                conn = e.finish_pgconn(conn)
+                raise e.InternalError(f"unexpected poll status: {status}", pgconn=conn)
 
-        elif status == POLL_OK:
-            break
-        elif status == POLL_FAILED:
-            encoding = conninfo_encoding(conninfo)
-            raise e.OperationalError(
-                f"connection failed: {conn.get_error_message(encoding)}",
-                pgconn=e.finish_pgconn(conn),
-            )
-        else:
-            raise e.InternalError(
-                f"unexpected poll status: {status}", pgconn=e.finish_pgconn(conn)
-            )
+            status = conn.connect_poll()
+            logger.debug("connection polled: %s", conn)
+    except GeneratorExit:
+        # The generator was abandoned (timeout, cancellation): close the
+        # connection now, instead of when the object is collected.
+        conn.finish()
+        raise
 
     conn.nonblocking = 1
+
+
+def connect(conninfo: str) -> PQGenConn[PGconn]:
+    """
+    Generator to create a database connection without blocking.
+    """
+    conn = connect_start(conninfo)
+    yield from connect_poll(conn, conninfo_encoding(conninfo))
     return conn
 
 
@@ -112,9 +135,8 @@ def _cancel(cancel_conn: PGcancelConn) -> PQGenConn[None]:
             while not (yield cancel_conn.socket, wait):
                 pass
         elif status == POLL_FAILED:
-            raise e.OperationalError(
-                f"cancellation failed: {cancel_conn.get_error_message()}"
-            )
+            err = cancel_conn.get_error_message()
+            raise e.OperationalError(f"cancellation failed: {err}")
         else:
             raise e.InternalError(f"unexpected poll status: {status}")
 
@@ -140,8 +162,7 @@ def _send(pgconn: PGconn) -> PQGen[None]:
     Generator to send a query to the server without blocking.
 
     The query must have already been sent using `pgconn.send_query()` or
-    similar. Flush the query and then return the result using nonblocking
-    functions.
+    similar. Flush the query using nonblocking functions.
 
     After this generator has finished you may want to cycle using `fetch()`
     to retrieve the results available.
@@ -232,7 +253,7 @@ def _pipeline_communicate(
     """Generator to send queries from a connection in pipeline mode while also
     receiving results.
 
-    Return a list results, including single PIPELINE_SYNC elements.
+    Return a list of results, including single PIPELINE_SYNC elements.
     """
     results = []
 
@@ -374,7 +395,7 @@ def copy_end(pgconn: PGconn, error: bytes | None) -> PQGen[PGresult]:
 
 # Override functions with fast versions if available
 if _psycopg:
-    connect = _psycopg.connect
+    connect_poll = _psycopg.connect_poll
     cancel = _psycopg.cancel
     execute = _psycopg.execute
     send = _psycopg.send
@@ -383,7 +404,7 @@ if _psycopg:
     pipeline_communicate = _psycopg.pipeline_communicate
 
 else:
-    connect = _connect
+    connect_poll = _connect_poll
     cancel = _cancel
     execute = _execute
     send = _send

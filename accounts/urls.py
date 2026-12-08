@@ -10,10 +10,9 @@ urlpatterns = [
     path("register/", views.register_view, name="register"),
     path("verify-email/", views.verify_email_view, name="verify_email"),
     path("resend-otp/", views.resend_otp_view, name="resend_otp"),
+    path("owner-verification/", views.owner_verification_view, name="owner_verification"),
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
-
-    # Forgot Password / Password Reset Flow
     path(
         "password-reset/",
         auth_views.PasswordResetView.as_view(

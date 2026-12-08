@@ -23,7 +23,7 @@ from ._tpc import Xid
 from .rows import Row
 from .adapt import AdaptersMap
 from ._enums import IsolationLevel
-from ._compat import LiteralString, Self, TypeVar
+from ._compat import LiteralString, TypeVar
 from .pq.misc import connection_summary
 from ._preparing import PrepareManager
 from ._capabilities import capabilities
@@ -80,7 +80,7 @@ class BaseConnection(Generic[Row]):
     """
     Base class for different types of connections.
 
-    Share common functionalities such as access to the wrapped PGconn, but
+    Share common functionality such as access to the wrapped PGconn, but
     allow different interfaces (sync/async).
     """
 
@@ -287,7 +287,7 @@ class BaseConnection(Generic[Row]):
     def fileno(self) -> int:
         """Return the file descriptor of the connection.
 
-        This function allows to use the connection as file-like object in
+        This function allows you to use the connection as a file-like object in
         functions waiting for readiness, such as the ones defined in the
         `selectors` module.
         """
@@ -323,8 +323,7 @@ class BaseConnection(Generic[Row]):
         """
         Register a callable to be invoked when a notice message is received.
 
-        :param callback: the callback to call upon message received.
-        :type callback: Callable[[~psycopg.errors.Diagnostic], None]
+        :param callback: the callback to call when a message is received.
         """
         self._notice_handlers.append(callback)
 
@@ -333,7 +332,6 @@ class BaseConnection(Generic[Row]):
         Unregister a notice message callable previously registered.
 
         :param callback: the callback to remove.
-        :type callback: Callable[[~psycopg.errors.Diagnostic], None]
         """
         self._notice_handlers.remove(callback)
 
@@ -356,8 +354,7 @@ class BaseConnection(Generic[Row]):
         """
         Register a callable to be invoked whenever a notification is received.
 
-        :param callback: the callback to call upon notification received.
-        :type callback: Callable[[~psycopg.Notify], None]
+        :param callback: the callback to call when a notification is received.
         """
         self._notify_handlers.append(callback)
 
@@ -366,7 +363,6 @@ class BaseConnection(Generic[Row]):
         Unregister a notification callable previously registered.
 
         :param callback: the callback to remove.
-        :type callback: Callable[[~psycopg.Notify], None]
         """
         self._notify_handlers.remove(callback)
 
@@ -433,20 +429,13 @@ class BaseConnection(Generic[Row]):
     # All these generators assume exclusive access to the connection: subclasses
     # should have a lock and hold it before calling and consuming them.
 
-    @classmethod
-    def _connect_gen(cls, conninfo: str = "") -> PQGenConn[Self]:
-        """Generator to connect to the database and create a new instance."""
-        pgconn = yield from generators.connect(conninfo)
-        conn = cls(pgconn)
-        return conn
-
     def _exec_command(
         self, command: QueryNoTemplate, result_format: pq.Format = TEXT
     ) -> PQGen[PGresult | None]:
         """
-        Generator to send a command and receive the result to the backend.
+        Generator to send a command to the backend and receive the result.
 
-        Only used to implement internal commands such as "commit", with eventual
+        Only used to implement internal commands such as "commit", with any
         arguments bound client-side. The cursor can do more complex stuff.
         """
         self._check_connection_ok()
@@ -494,7 +483,7 @@ class BaseConnection(Generic[Row]):
 
     def _deallocate(self, name: bytes | None) -> PQGen[None]:
         """
-        Deallocate one, or all, prepared statement in the session.
+        Deallocate one, or all, prepared statements in the session.
 
         ``name == None`` stands for DEALLOCATE ALL.
 
@@ -623,7 +612,7 @@ class BaseConnection(Generic[Row]):
 
     def xid(self, format_id: int, gtrid: str, bqual: str) -> Xid:
         """
-        Returns a `Xid` to pass to the `!tpc_*()` methods of this connection.
+        Returns an `Xid` to pass to the `!tpc_*()` methods of this connection.
 
         The argument types and constraints are explained in
         :ref:`two-phase-commit`.

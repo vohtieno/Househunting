@@ -52,7 +52,7 @@ class BaseListDumper(RecursiveDumper):
 
     def _find_list_element(self, L: list[Any], format: PyFormat) -> Any:
         """
-        Find the first non-null element of an eventually nested list
+        Find the first non-null element of a possibly nested list
         """
         # Flattening the list in Python is slow: only do it if it is nested.
         types = set(map(type, L))
@@ -109,6 +109,8 @@ class BaseListDumper(RecursiveDumper):
             elif item is not None:
                 yield item
 
+        # The same list can appear more than once, as long as not in itself.
+        seen.discard(id(L))
         return None
 
     def _get_base_type_info(self, base_oid: int) -> TypeInfo:
@@ -273,16 +275,18 @@ class ListBinaryDumper(BaseListDumper):
         self._calc_dims(obj, dims)
         hasnull = self._dump_list(obj, 0, dims, data)
 
+        if not dims[-1]:
+            return _pack_head(0, 0, sub_oid)
+
         data[0] = _pack_head(len(dims), hasnull, sub_oid)
         data[1] = b"".join(_pack_dim(dim, 1) for dim in dims)
         return b"".join(data)
 
     def _calc_dims(self, L: list[Any], dims: list[int]) -> None:
         if isinstance(L, self.cls):
-            if not L:
-                raise e.DataError("lists cannot contain empty lists")
             dims.append(len(L))
-            self._calc_dims(L[0], dims)
+            if L:
+                self._calc_dims(L[0], dims)
 
     def _dump_list(
         self, L: list[Any], dim: int, dims: list[int], data: list[Buffer]

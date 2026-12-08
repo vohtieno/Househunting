@@ -24,6 +24,7 @@ Key: TypeAlias = tuple[bytes, tuple[int, ...]]
 
 COMMAND_OK = pq.ExecStatus.COMMAND_OK
 TUPLES_OK = pq.ExecStatus.TUPLES_OK
+PIPELINE_ABORTED = pq.ExecStatus.PIPELINE_ABORTED
 
 
 class Prepare(IntEnum):
@@ -59,7 +60,7 @@ class PrepareManager:
         self, query: PostgresQuery, prepare: bool | None = None
     ) -> tuple[Prepare, bytes]:
         """
-        Check if a query is prepared, tell back whether to prepare it.
+        Check if a query is prepared, and return whether to prepare it.
         """
         if prepare is False or self.prepare_threshold is None:
             # The user doesn't want this query to be prepared
@@ -101,7 +102,7 @@ class PrepareManager:
 
     @staticmethod
     def _check_results(results: Sequence[PGresult]) -> bool:
-        """Return False if 'results' are invalid for prepared statement cache."""
+        """Return False if 'results' are invalid for the prepared statement cache."""
         if len(results) != 1:
             # We cannot prepare a multiple statement
             return False
@@ -162,7 +163,7 @@ class PrepareManager:
     ) -> None:
         """Validate cached entry with 'key' by checking query 'results'.
 
-        Possibly record a command to perform maintenance on database side.
+        Possibly record a command to perform maintenance on the database side.
         """
         if self._should_discard(prep, results):
             return
@@ -170,6 +171,18 @@ class PrepareManager:
         if not self._check_results(results):
             self._names.pop(key, None)
             self._counts.pop(key, None)
+            # If the statement was prepared, deallocate it, because we are
+            # not tracking it anymore.
+            #
+            # In an aborted pipeline the statement was not prepared. We must
+            # not deallocate it with libpq < 17, where we use a DEALLOCATE
+            # query, which fails if the statement doesn't exist. The check is
+            # not needed with PQsendClosePrepared(), which doesn't fail, so it
+            # can be dropped once libpq 17 is the minimum version supported.
+            if prep is Prepare.SHOULD and not any(
+                res.status == PIPELINE_ABORTED for res in results
+            ):
+                self._to_flush.append(name)
         else:
             self._rotate()
 
@@ -192,7 +205,7 @@ class PrepareManager:
         """
         Generator to send the commands to perform periodic maintenance
 
-        Deallocate unneeded command in the server, or flush the prepared
+        Deallocate unneeded commands in the server, or flush the prepared
         statements server state entirely if necessary.
         """
         while self._to_flush:

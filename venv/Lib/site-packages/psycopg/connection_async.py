@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncGenerator, AsyncIterator
 
 from . import errors as e
-from . import pq, waiting
+from . import generators, pq, waiting
 from .abc import RV, AdaptContext, ConnDict, ConnParam, Params, PQGen, Query
 from .abc import QueryNoTemplate
 from ._tpc import Xid
@@ -26,6 +26,7 @@ from ._compat import Self, Template
 from ._acompat import ALock
 from .conninfo import conninfo_attempts_async, conninfo_to_dict, make_conninfo
 from .conninfo import timeout_from_conninfo
+from ._encodings import conninfo_encoding
 from .generators import notifies
 from .transaction import AsyncTransaction
 from .cursor_async import AsyncCursor
@@ -121,10 +122,7 @@ class AsyncConnection(BaseConnection[Row]):
             logger.debug("connection attempt: %s", descr)
             try:
                 conninfo = make_conninfo("", **attempt)
-                gen = cls._connect_gen(conninfo)
-                rv = await waiting.wait_conn_async(
-                    gen, interval=_WAIT_INTERVAL, timeout=timeout
-                )
+                rv = await cls._connect_attempt(conninfo, timeout=timeout)
             except e._WaitTimeout:
                 tex = e.ConnectionTimeout("connection timeout expired")
                 logger.debug("connection failed: %s: %s", descr, str(tex))
@@ -175,6 +173,18 @@ class AsyncConnection(BaseConnection[Row]):
             rv._adapters = AdaptersMap(context.adapters)
         rv.prepare_threshold = prepare_threshold
         return rv
+
+    @classmethod
+    async def _connect_attempt(cls, conninfo: str, *, timeout: float) -> Self:
+        """Connect to a single host and return a new instance."""
+        pgconn = generators.connect_start(conninfo)
+        await waiting.wait_connect_async(
+            pgconn,
+            interval=_WAIT_INTERVAL,
+            timeout=timeout,
+            encoding=conninfo_encoding(conninfo),
+        )
+        return cls(pgconn)
 
     async def __aenter__(self) -> Self:
         return self
@@ -356,7 +366,7 @@ class AsyncConnection(BaseConnection[Row]):
         which is only available from version 17.
 
         If the underlying libpq is older than version 17, the method will fall
-        back to using the same implementation of `!cancel()`.
+        back to using the same implementation as `!cancel()`.
         """
         if not self._should_cancel():
             return
@@ -390,8 +400,7 @@ class AsyncConnection(BaseConnection[Row]):
         :param savepoint_name: Name of the savepoint used to manage a nested
             transaction. If `!None`, one will be chosen automatically.
         :param force_rollback: Roll back the transaction at the end of the
-            block even if there were no error (e.g. to try a no-op process).
-        :rtype: AsyncTransaction
+            block even if there was no error (e.g. to try a no-op process).
         """
         tx = AsyncTransaction(self, savepoint_name, force_rollback)
         if self._pipeline:
@@ -411,7 +420,7 @@ class AsyncConnection(BaseConnection[Row]):
             `!None` means no timeout.
         :param stop_after: stop after receiving this number of notifications.
             You might actually receive more than this number if more than one
-            notifications arrives in the same packet.
+            notification arrives in the same packet.
         """
         deadline = monotonic() + timeout if timeout is not None else None
         nreceived = 0
@@ -522,7 +531,7 @@ class AsyncConnection(BaseConnection[Row]):
         """
         Consume a generator operating on the connection.
 
-        The function must be used on generators that don't change connection
+        The function must be used on generators that don't change the connection
         fd (i.e. not on connect and reset).
 
         Raise `~errors._WaitTimeout` if `!gen` doesn't complete within
@@ -625,7 +634,7 @@ class AsyncConnection(BaseConnection[Row]):
 
     async def tpc_prepare(self) -> None:
         """
-        Perform the first phase of a transaction started with `tpc_begin()`.
+        Perform the first phase of a transaction started with `~Connection.tpc_begin()`.
         """
         try:
             async with self.lock:

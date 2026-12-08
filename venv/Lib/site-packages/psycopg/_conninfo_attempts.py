@@ -21,13 +21,13 @@ logger = logging.getLogger("psycopg")
 
 
 def conninfo_attempts(params: ConnMapping) -> list[ConnDict]:
-    """Split a set of connection params on the single attempts to perform.
+    """Split a set of connection params into the single attempts to perform.
 
-    A connection param can perform more than one attempt more than one ``host``
+    A connection param can perform more than one attempt if more than one ``host``
     is provided.
 
     Also perform async resolution of the hostname into hostaddr. Because a host
-    can resolve to more than one address, this can lead to yield more attempts
+    can resolve to more than one address, this can yield more attempts
     too. Raise `OperationalError` if no host could be resolved.
 
     Because the libpq async function doesn't honour the timeout, we need to
@@ -71,7 +71,7 @@ def _resolve_hostnames(params: ConnDict) -> list[ConnDict]:
     """
     Perform async DNS lookup of the hosts and return a list of connection attempts.
 
-    If a ``host`` param is present but not ``hostname``, resolve the host
+    If a ``host`` param is present but not ``hostaddr``, resolve the host
     addresses asynchronously.
 
     :param params: The input parameters, for instance as returned by
@@ -83,8 +83,8 @@ def _resolve_hostnames(params: ConnDict) -> list[ConnDict]:
         resolving to more than one IP).
     """
     host = get_param(params, "host")
-    if not host or host.startswith("/") or host[1:2] == ":":
-        # Local path, or no host to resolve
+    if not host or host.startswith(("/", "@")) or host[1:2] == ":":
+        # Local path, abstract Unix socket, or no host to resolve
         return [params]
 
     if get_param(params, "hostaddr"):

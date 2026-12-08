@@ -7,8 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
-  <!-- Top Header -->
-  <header class="h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+  <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
     <div class="flex items-center gap-3">
       <button type="button" id="sidebar-toggle" aria-label="Toggle menu"
               class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">
@@ -54,65 +53,36 @@
   </header>
 
   <div class="flex-1 flex relative">
-    <!-- Sidebar (Single source of navigation + bottom logout) -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/30 z-10 hidden lg:hidden"></div>
+
     <aside id="sidebar"
            class="fixed lg:static inset-y-16 lg:inset-y-0 left-0 z-20 w-60 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between p-4">
       <nav aria-label="Owner Sidebar Navigation" class="space-y-1">
-        <!-- Always enabled: Verification & Dashboard Overview -->
         <a href="{% url 'dashboard:home' %}"
            class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold bg-slate-900 text-white">
           <span>Verification &amp; Overview</span>
         </a>
 
-        <!-- Privileged Nav Links: Disabled until is_verified is True -->
-        {% if is_verified %}
-          <a href="{% url 'properties:create' %}"
-             class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
-            <span>Add Property</span>
-          </a>
-          <a href="{% url 'properties:my_listings' %}"
-             class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
-            <span>My Listings</span>
-          </a>
-          <a href="{% url 'inquiries:owner_inbox' %}"
-             class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
-            <span>Tenant Inquiries</span>
-          </a>
-          <a href="{% url 'subscriptions:plans' %}"
-             class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
-            <span>Subscriptions</span>
-          </a>
-          <a href="{% url 'payments:owner_transactions' %}"
-             class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
-            <span>Payments</span>
-          </a>
-        {% else %}
-          <span aria-disabled="true" title="Complete verification to unlock"
-                class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 bg-slate-50 pointer-events-none cursor-not-allowed select-none">
-            <span>Add Property</span>
-            <span class="text-[10px] uppercase tracking-wide">Locked</span>
-          </span>
-          <span aria-disabled="true" title="Complete verification to unlock"
-                class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 bg-slate-50 pointer-events-none cursor-not-allowed select-none">
-            <span>My Listings</span>
-            <span class="text-[10px] uppercase tracking-wide">Locked</span>
-          </span>
-          <span aria-disabled="true" title="Complete verification to unlock"
-                class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 bg-slate-50 pointer-events-none cursor-not-allowed select-none">
-            <span>Tenant Inquiries</span>
-            <span class="text-[10px] uppercase tracking-wide">Locked</span>
-          </span>
-          <span aria-disabled="true" title="Complete verification to unlock"
-                class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 bg-slate-50 pointer-events-none cursor-not-allowed select-none">
-            <span>Subscriptions</span>
-            <span class="text-[10px] uppercase tracking-wide">Locked</span>
-          </span>
-          <span aria-disabled="true" title="Complete verification to unlock"
-                class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 bg-slate-50 pointer-events-none cursor-not-allowed select-none">
-            <span>Payments</span>
-            <span class="text-[10px] uppercase tracking-wide">Locked</span>
-          </span>
-        {% endif %}
+        <span aria-disabled="true" title="Available once modules are enabled"
+              class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 bg-slate-50 pointer-events-none cursor-not-allowed select-none">
+          <span>Add Property</span>
+          <span class="text-[10px] uppercase tracking-wide">{% if is_verified %}Soon{% else %}Locked{% endif %}</span>
+        </span>
+        <span aria-disabled="true" title="Available once modules are enabled"
+              class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 bg-slate-50 pointer-events-none cursor-not-allowed select-none">
+          <span>My Listings</span>
+          <span class="text-[10px] uppercase tracking-wide">{% if is_verified %}Soon{% else %}Locked{% endif %}</span>
+        </span>
+        <span aria-disabled="true" title="Available once modules are enabled"
+              class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 bg-slate-50 pointer-events-none cursor-not-allowed select-none">
+          <span>Tenant Inquiries</span>
+          <span class="text-[10px] uppercase tracking-wide">{% if is_verified %}Soon{% else %}Locked{% endif %}</span>
+        </span>
+        <span aria-disabled="true" title="Available once modules are enabled"
+              class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 bg-slate-50 pointer-events-none cursor-not-allowed select-none">
+          <span>Payments</span>
+          <span class="text-[10px] uppercase tracking-wide">{% if is_verified %}Soon{% else %}Locked{% endif %}</span>
+        </span>
       </nav>
 
       <div class="pt-4 border-t border-slate-200">
@@ -126,7 +96,6 @@
       </div>
     </aside>
 
-    <!-- Main Content -->
     <main class="flex-1 p-4 sm:p-6 max-w-5xl w-full mx-auto">
       {% if messages %}
         <div class="mb-4 space-y-2">
@@ -140,13 +109,13 @@
         <h1 class="text-xl font-bold text-slate-900">Owner Dashboard</h1>
         {% if is_verified %}
           <p class="text-xs text-slate-500 mt-1">
-            Manage your verified properties, tenant inquiries, and subscriptions.
+            Your ownership verification is approved. Property management tools will appear here as they are enabled.
           </p>
         {% endif %}
       </div>
 
       {% if not is_verified %}
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 max-w-2xl shadow-xs">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 max-w-2xl">
           <div class="flex items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-slate-900">Owner Verification Details</h2>
             {% if verification %}
@@ -186,7 +155,7 @@
             <div>
               <label for="id_property_address" class="block text-xs font-medium text-slate-700">Land / Property Location</label>
               <input id="id_property_address" type="text" name="property_address"
-                     value="{{ verification_form.property_address.value|default:'' }}" placeholder="e.g. Njoro, Nakuru" required
+                     value="{{ verification_form.property_address.value|default:'' }}" placeholder="Njoro, Nakuru" required
                      class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none">
             </div>
 
@@ -196,7 +165,7 @@
                   Land Title Deed
                 </label>
                 <input id="id_title_deed_document" type="file" name="title_deed_document"
-                       accept=".pdf,.jpg,.jpeg,.png" required
+                       accept=".pdf,.jpg,.jpeg,.png" {% if not verification %}required{% endif %}
                        class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200">
               </div>
 
@@ -205,14 +174,14 @@
                   House Document
                 </label>
                 <input id="id_house_document" type="file" name="house_document"
-                       accept=".pdf,.jpg,.jpeg,.png" required
+                       accept=".pdf,.jpg,.jpeg,.png" {% if not verification %}required{% endif %}
                        class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200">
               </div>
             </div>
 
             <div class="pt-1 flex justify-end">
               <button type="submit"
-                      class="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">
+                      class="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition">
                 Submit for Verification
               </button>
             </div>
@@ -222,7 +191,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="bg-white rounded-xl border border-slate-200 p-4">
             <div class="text-xs text-slate-500">Properties</div>
-            <div class="text-2xl font-bold text-slate-900 mt-1">{{ properties.count }}</div>
+            <div class="text-2xl font-bold text-slate-900 mt-1">{{ properties|length }}</div>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 p-4">
             <div class="text-xs text-slate-500">Verification Status</div>
@@ -239,11 +208,24 @@
 
   <script>
     const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("sidebar-backdrop");
     const toggleBtn = document.getElementById("sidebar-toggle");
+
+    function setSidebarOpen(open) {
+      if (!sidebar) return;
+      sidebar.classList.toggle("-translate-x-full", !open);
+      if (backdrop) backdrop.classList.toggle("hidden", !open);
+    }
+
     if (toggleBtn && sidebar) {
       toggleBtn.addEventListener("click", () => {
-        sidebar.classList.toggle("-translate-x-full");
+        const isClosed = sidebar.classList.contains("-translate-x-full");
+        setSidebarOpen(isClosed);
       });
+    }
+
+    if (backdrop) {
+      backdrop.addEventListener("click", () => setSidebarOpen(false));
     }
   </script>
 </body>

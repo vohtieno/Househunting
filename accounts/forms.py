@@ -14,6 +14,7 @@ MAX_DOC_SIZE = 10 * 1024 * 1024  # 10 MB
 class RegisterForm(forms.Form):
     ROLE_CHOICES = [
         ("TENANT", "Tenant"),
+        (User.Role.CUSTOMER, "Customer"),
         (User.Role.OWNER, "Owner"),
     ]
 
@@ -25,6 +26,14 @@ class RegisterForm(forms.Form):
     budget = forms.DecimalField(max_digits=12, decimal_places=2, min_value=100, required=False)
     password = forms.CharField(widget=forms.PasswordInput)
     confirm_password = forms.CharField(widget=forms.PasswordInput)
+
+    def clean_role(self):
+        role = (self.cleaned_data.get("role") or "").strip().upper()
+        if role == "TENANT":
+            return User.Role.CUSTOMER
+        if role == User.Role.OWNER:
+            return User.Role.OWNER
+        return User.Role.CUSTOMER
 
     def clean_username(self):
         username = self.cleaned_data["username"].strip()
