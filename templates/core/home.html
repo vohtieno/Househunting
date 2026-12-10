@@ -1,132 +1,108 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>HouseHunting - Find Your Perfect Home</title>
-
-    
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Househunting | Find Verified Homes &amp; Rentals</title>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="{% url 'core:home' %}" class="flex items-center gap-2.5">
+        <span class="h-8 w-8 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs font-bold tracking-wider">
+          HH
+        </span>
+        <span class="text-sm font-bold text-slate-900 tracking-tight">Househunting</span>
+      </a>
 
-<body>
-
-<nav>
-
-    <div class="logo">
-        HouseHunting
-    </div>
-
-    <div class="nav-links">
-
-        <a href="/">
-            Home
-        </a>
-
-        <a href="/properties/">
-            Properties
-        </a>
-
-        <a href="/accounts/login/" class="login">
-            Login
-        </a>
-
-        <a href="/accounts/register/" class="register">
+      <nav class="flex items-center gap-2.5">
+        {% if request.user.is_authenticated %}
+          <a href="{% url 'dashboard:home' %}"
+             class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition">
+            Dashboard
+          </a>
+          <form method="post" action="{% url 'accounts:logout' %}" class="inline">
+            {% csrf_token %}
+            <button type="submit"
+                    class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 border border-slate-200 transition">
+              Log out
+            </button>
+          </form>
+        {% else %}
+          <a href="{% url 'accounts:login' %}"
+             class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
+            Log in
+          </a>
+          <a href="{% url 'accounts:choose_role' %}"
+             class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition">
             Get Started
-        </a>
-
+          </a>
+        {% endif %}
+      </nav>
     </div>
+  </header>
 
-</nav>
-
-<section class="hero">
-
-    <div class="hero-content">
-
-        <h1>
-            Find a Place You Can Call Home
+  <main class="flex-1">
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+      <div class="max-w-2xl">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          Verified Rentals Across Kenya
+        </p>
+        <h1 class="mt-2 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
+          Find your next home with verified owners and clear terms.
         </h1>
-
-        <p>
-            Discover verified properties, connect with trusted property
-            owners and agents, and find your next home with confidence.
+        <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+          Browse rental units, connect directly with vetted house owners, and track deposits and payments in one place.
         </p>
 
-        <form class="search-box">
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          {% if request.user.is_authenticated %}
+            <a href="{% url 'dashboard:home' %}"
+               class="px-5 py-2.5 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition">
+              Go to Dashboard
+            </a>
+          {% else %}
+            <a href="{% url 'accounts:choose_role' %}?role=TENANT"
+               class="px-5 py-2.5 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition">
+              Search as Tenant
+            </a>
+            <a href="{% url 'accounts:choose_role' %}?role=OWNER"
+               class="px-5 py-2.5 rounded-lg text-xs font-semibold text-slate-800 bg-white hover:bg-slate-100 border border-slate-300 transition">
+              List as Owner
+            </a>
+          {% endif %}
+        </div>
+      </div>
 
-            <input
-                type="text"
-                placeholder="Enter location..."
-            >
+      <div class="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-5">
+          <h2 class="text-sm font-bold text-slate-900">Vetted House Owners</h2>
+          <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">
+            Owners submit National ID, property location, area chief contact, and ownership documents for review.
+          </p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5">
+          <h2 class="text-sm font-bold text-slate-900">Location &amp; Budget Fit</h2>
+          <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">
+            Tailor your search around your preferred town or estate and monthly KES budget.
+          </p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-5">
+          <h2 class="text-sm font-bold text-slate-900">Transparent Payment Records</h2>
+          <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">
+            Keep clear records of viewing requests, deposits, and verified M-Pesa payment confirmations.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
 
-            <select>
-                <option>Property Type</option>
-                <option>Apartment</option>
-                <option>House</option>
-                <option>Bedsitter</option>
-                <option>Studio</option>
-            </select>
-
-            <button type="submit">
-                Search
-            </button>
-
-        </form>
-
+  <footer class="bg-white border-t border-slate-200 py-5 px-4 sm:px-6 text-xs text-slate-500">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>Househunting</span>
+      <span>Built for tenants, owners, and administrators</span>
     </div>
-
-</section>
-
-<section class="features">
-
-    <h2>
-        Why Choose HouseHunting?
-    </h2>
-
-    <div class="cards">
-
-        <div class="card">
-
-            <h3>
-                Verified Properties
-            </h3>
-
-            <p>
-                Browse properties that have gone through our
-                approval process.
-            </p>
-
-        </div>
-
-        <div class="card">
-
-            <h3>
-                Trusted Owners
-            </h3>
-
-            <p>
-                Property owners and agents can submit verification
-                documents for review.
-            </p>
-
-        </div>
-
-        <div class="card">
-
-            <h3>
-                Secure Payments
-            </h3>
-
-            <p>
-                Submit your M-Pesa payment proof and track
-                verification through your account.
-            </p>
-
-        </div>
-
-    </div>
-
-</section>
-
+  </footer>
 </body>
 </html>

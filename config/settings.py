@@ -1,4 +1,4 @@
-"""
+﻿"""
 Django settings for Househunting project.
 """
 
@@ -31,13 +31,14 @@ SECRET_KEY = os.getenv(
     "django-insecure-development-key-change-in-production",
 )
 
-DEBUG = os.getenv("DEBUG", "True").lower() == "true"
+DEBUG = os.getenv("DEBUG", "True").strip().lower() == "true"
 
-ALLOWED_HOSTS = [
+_raw_allowed_hosts = [
     host.strip()
     for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
     if host.strip()
 ]
+ALLOWED_HOSTS = _raw_allowed_hosts if _raw_allowed_hosts else (["127.0.0.1", "localhost"] if not DEBUG else [])
 
 
 # ============================================================
@@ -119,17 +120,17 @@ ASGI_APPLICATION = "config.asgi.application"
 # DATABASE
 # ============================================================
 
-DATABASE_ENGINE = os.getenv("DATABASE_ENGINE", "postgresql").lower()
+DATABASE_ENGINE = os.getenv("DATABASE_ENGINE", "postgresql").strip().lower()
 
 if DATABASE_ENGINE == "postgresql":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.getenv("DB_NAME", "househunting"),
-            "USER": os.getenv("DB_USER", "lucy"),
+            "NAME": os.getenv("DB_NAME", "househunting").strip(),
+            "USER": os.getenv("DB_USER", "lucy").strip(),
             "PASSWORD": os.getenv("DB_PASSWORD", ""),
-            "HOST": os.getenv("DB_HOST", "localhost"),
-            "PORT": os.getenv("DB_PORT", "5433"),
+            "HOST": os.getenv("DB_HOST", "localhost").strip(),
+            "PORT": os.getenv("DB_PORT", "5433").strip(),
         }
     }
 else:
@@ -211,28 +212,57 @@ LOGOUT_REDIRECT_URL = "/accounts/login/"
 EMAIL_BACKEND = os.getenv(
     "EMAIL_BACKEND",
     "django.core.mail.backends.console.EmailBackend",
-)
-EMAIL_HOST = os.getenv("EMAIL_HOST", "")
-EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
-EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() == "true"
-EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+).strip()
+EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587").strip())
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").strip().lower() == "true"
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.getenv(
     "DEFAULT_FROM_EMAIL",
     "Househunting <noreply@househunting.local>",
-)
+).strip()
 
 
 # ============================================================
 # M-PESA DARAJA CONFIGURATION
 # ============================================================
 
-MPESA_ENVIRONMENT = os.getenv("MPESA_ENVIRONMENT", "sandbox").lower()
-MPESA_CONSUMER_KEY = os.getenv("MPESA_CONSUMER_KEY", "")
-MPESA_CONSUMER_SECRET = os.getenv("MPESA_CONSUMER_SECRET", "")
-MPESA_SHORTCODE = os.getenv("MPESA_SHORTCODE", "")
-MPESA_PASSKEY = os.getenv("MPESA_PASSKEY", "")
-MPESA_CALLBACK_URL = os.getenv("MPESA_CALLBACK_URL", "")
+MPESA_ENVIRONMENT = os.getenv("MPESA_ENVIRONMENT", "sandbox").strip().lower()
+MPESA_CONSUMER_KEY = os.getenv("MPESA_CONSUMER_KEY", "").strip()
+MPESA_CONSUMER_SECRET = os.getenv("MPESA_CONSUMER_SECRET", "").strip()
+MPESA_SHORTCODE = os.getenv("MPESA_SHORTCODE", "").strip()
+MPESA_PASSKEY = os.getenv("MPESA_PASSKEY", "").strip()
+MPESA_CALLBACK_URL = os.getenv("MPESA_CALLBACK_URL", "").strip()
+
+
+# ============================================================
+# LOGGING
+# ============================================================
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "[{levelname}] {asctime} {name}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+        },
+    },
+    "loggers": {
+        "accounts": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}
 
 
 # ============================================================

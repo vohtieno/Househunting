@@ -1,3 +1,4 @@
+﻿import logging
 from urllib.parse import quote
 
 from django.conf import settings
@@ -9,10 +10,21 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .forms import LoginForm, RegisterForm, VerifyEmailForm
-from .models import EmailOTP, User
+from .forms import LoginForm, OwnerVerificationForm, RegisterForm, VerifyEmailForm
+from .models import EmailOTP, OwnerVerification, User
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_SIGNUP_ROLES = {User.Role.CUSTOMER, User.Role.OWNER}
+
+
+def _normalize_role(raw_role):
+    if not raw_role:
+        return User.Role.CUSTOMER
+    normalized = raw_role.strip().upper()
+    if normalized == "TENANT":
+        return User.Role.CUSTOMER
+    return normalized if normalized in ALLOWED_SIGNUP_ROLES else User.Role.CUSTOMER
 
 
 def _get_safe_next_url(request, fallback=None):
@@ -27,20 +39,24 @@ def _get_safe_next_url(request, fallback=None):
 
 
 def _resolve_role(request):
-    raw_role = (request.POST.get("role") or request.GET.get("role") or User.Role.CUSTOMER).upper()
-    return raw_role if raw_role in ALLOWED_SIGNUP_ROLES else User.Role.CUSTOMER
+    raw_role = request.POST.get("role") or request.GET.get("role")
+    return _normalize_role(raw_role)
 
 
 def _get_role_home_url(user):
     if user.role == User.Role.ADMIN or user.is_superuser:
         return reverse("administration:dashboard")
-    if user.role == User.Role.OWNER:
-        return reverse("dashboard:home")
     return reverse("dashboard:home")
 
 
 def _send_verification_otp(user):
     otp = EmailOTP.generate_for_user(user)
+    logger.info(
+        "Verification OTP for %s (%s): %s",
+        user.email,
+        user.username,
+        otp.code,
+    )
     subject = "Verify your Househunting email address"
     message = (
         f"Hello {user.username},\n\n"
@@ -90,11 +106,12 @@ def register_view(request):
         form = RegisterForm(post_data)
         if form.is_valid():
             data = form.cleaned_data
+            resolved_role = data["role"]
             user = User.objects.create_user(
                 username=data["username"],
                 email=data["email"],
                 password=data["password"],
-                role=selected_role,
+                role=resolved_role,
                 phone=data["phone"].strip(),
                 preferred_location=(data.get("preferred_location") or "").strip(),
                 budget=data.get("budget"),
@@ -188,6 +205,44 @@ def resend_otp_view(request):
     _send_verification_otp(user)
     messages.success(request, f"A new verification code was sent to {user.email}.")
     return redirect("accounts:verify_email")
+
+
+@login_required
+def owner_verification_view(request):
+    if request.user.role != User.Role.OWNER:
+        messages.error(request, "Only House Owner accounts can submit KYC verification.")
+        return redirect(_get_role_home_url(request.user))
+
+    existing = getattr(request.user, "owner_verification", None)
+
+    if request.method == "POST":
+        form = OwnerVerificationForm(request.POST, request.FILES, instance=existing)
+        if form.is_valid():
+            verification = form.save(commit=False)
+            verification.user = request.user
+            verification.status = OwnerVerification.Status.PENDING
+            verification.save()
+
+            if request.user.is_document_verified:
+                request.user.is_document_verified = False
+                request.user.save(update_fields=["is_document_verified"])
+
+            messages.success(
+                request,
+                "Verification documents submitted! An administrator will review your details shortly.",
+            )
+            return redirect("accounts:owner_verification")
+    else:
+        form = OwnerVerificationForm(instance=existing)
+
+    return render(
+        request,
+        "accounts/owner_verification.html",
+        {
+            "form": form,
+            "verification": existing,
+        },
+    )
 
 
 def login_view(request):
