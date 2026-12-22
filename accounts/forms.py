@@ -88,7 +88,7 @@ class OwnerVerificationForm(forms.ModelForm):
         fields = [
             "national_id",
             "chief_phone",
-            "property_address",
+            "property_address",        
             "title_deed_document",
             "house_document",
         ]
