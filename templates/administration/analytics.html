@@ -1,5 +1,11 @@
 {% extends "administration/base.html" %}
+{% load static %}
 {% block title %}Analytics{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin/analytics.css' %}">
+{% endblock %}
 
 {% block content %}
 <div class="page-head">
@@ -9,7 +15,7 @@
   </div>
 </div>
 
-<!-- Revenue row -->
+<!-- KPI row -->
 <div class="stat-grid">
   <div class="stat">
     <div class="stat__label">Total Revenue (KES)</div>
@@ -29,8 +35,60 @@
   </div>
 </div>
 
-<!-- Properties row -->
-<div class="card" style="margin-bottom:1rem;">
+<!-- Revenue trend line chart -->
+<div class="card analytics-card">
+  <div class="card__body">
+    <h2 class="section-title">Revenue trend — last 6 months</h2>
+    <div class="chart-wrap">
+      <canvas id="revenueTrendChart" height="120"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Doughnut charts -->
+<div class="chart-grid">
+  <div class="card analytics-card">
+    <div class="card__body">
+      <h2 class="section-title">Listings by status</h2>
+      <div class="chart-wrap chart-wrap--donut">
+        <canvas id="listingsStatusChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card analytics-card">
+    <div class="card__body">
+      <h2 class="section-title">Users by role</h2>
+      <div class="chart-wrap chart-wrap--donut">
+        <canvas id="usersRoleChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bar charts -->
+<div class="chart-grid">
+  <div class="card analytics-card">
+    <div class="card__body">
+      <h2 class="section-title">Top locations</h2>
+      <div class="chart-wrap">
+        <canvas id="topLocationsChart" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card analytics-card">
+    <div class="card__body">
+      <h2 class="section-title">Top owners</h2>
+      <div class="chart-wrap">
+        <canvas id="topOwnersChart" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Properties summary -->
+<div class="card analytics-card">
   <div class="card__body">
     <h2 class="section-title">Properties</h2>
     <div class="stat-grid" style="margin-bottom:0;">
@@ -43,8 +101,8 @@
   </div>
 </div>
 
-<!-- Users row -->
-<div class="card" style="margin-bottom:1rem;">
+<!-- Users summary -->
+<div class="card analytics-card">
   <div class="card__body">
     <h2 class="section-title">Users</h2>
     <div class="stat-grid" style="margin-bottom:0;">
@@ -57,48 +115,16 @@
   </div>
 </div>
 
-<!-- Operations row -->
-<div class="detail-columns">
-  <div class="card">
-    <div class="card__body">
-      <h2 class="section-title">Top locations</h2>
-      {% if top_locations %}
-        <table class="table table--compact">
-          <thead><tr><th>Location</th><th class="table__right">Properties</th></tr></thead>
-          <tbody>
-            {% for row in top_locations %}
-              <tr>
-                <td class="table__title">{{ row.town_area }}, {{ row.county }}</td>
-                <td class="table__right">{{ row.count }}</td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <div class="empty-state">No properties yet.</div>
-      {% endif %}
-    </div>
-  </div>
+<!-- Chart.js data payloads -->
+{{ chart_trend_labels|json_script:"chart-trend-labels" }}
+{{ chart_trend_values|json_script:"chart-trend-values" }}
+{{ chart_status|json_script:"chart-status" }}
+{{ chart_roles|json_script:"chart-roles" }}
+{{ top_locations|json_script:"chart-top-locations" }}
+{{ top_owners|json_script:"chart-top-owners" }}
+{% endblock %}
 
-  <div class="card">
-    <div class="card__body">
-      <h2 class="section-title">Top owners</h2>
-      {% if top_owners %}
-        <table class="table table--compact">
-          <thead><tr><th>Owner</th><th class="table__right">Properties</th></tr></thead>
-          <tbody>
-            {% for owner in top_owners %}
-              <tr>
-                <td><a href="{% url 'administration:user_detail' owner.pk %}" class="table__title">{{ owner.username }}</a></td>
-                <td class="table__right">{{ owner.property_count }}</td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <div class="empty-state">No owners yet.</div>
-      {% endif %}
-    </div>
-  </div>
-</div>
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="{% static 'js/admin/analytics.js' %}"></script>
 {% endblock %}

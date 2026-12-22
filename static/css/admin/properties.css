@@ -1,0 +1,24 @@
+/* ============================================================
+   Property moderation
+   ============================================================ */
+
+.property-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.property-meta__item {
+  font-size: 0.6875rem;
+  color: var(--slate-500);
+  padding: 0.125rem 0.5rem;
+  background: var(--slate-100);
+  border-radius: var(--radius-full);
+}
+
+.property-price {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--emerald-700);
+  font-variant-numeric: tabular-nums;
+}

@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncMonth
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -522,6 +523,7 @@ def payment_detail(request, pk):
 
 def _plan_form_class():
     """Build a ModelForm for SubscriptionPlan using whatever fields exist."""
+
     class PlanForm(forms.ModelForm):
         class Meta:
             model = SubscriptionPlan
@@ -662,44 +664,82 @@ def announcement_delete(request, pk):
 def analytics_view(request):
     now = timezone.now()
     last_30 = now - timezone.timedelta(days=30)
+    six_months_ago = (now - timezone.timedelta(days=180)).replace(day=1)
 
     completed_tx = MpesaTransaction.objects.filter(
         status=MpesaTransaction.Status.COMPLETED
     )
 
-    top_locations = (
+    # ---- Monthly revenue trend (last 6 months, oldest → newest) ----
+    monthly_rows = list(
+        completed_tx.filter(created_at__gte=six_months_ago)
+        .annotate(month=TruncMonth("created_at"))
+        .values("month")
+        .annotate(total=Sum("amount_kes"))
+        .order_by("month")
+    )
+    chart_trend_labels = [
+        (row["month"].strftime("%b %Y") if row["month"] else "")
+        for row in monthly_rows
+    ]
+    chart_trend_values = [float(row["total"] or 0) for row in monthly_rows]
+
+    # ---- Properties by status (doughnut) ----
+    chart_status = {
+        "Approved": Property.objects.filter(
+            moderation_status=Property.ModerationStatus.APPROVED
+        ).count(),
+        "Pending": Property.objects.filter(
+            moderation_status=Property.ModerationStatus.PENDING
+        ).count(),
+        "Rejected": Property.objects.filter(
+            moderation_status=Property.ModerationStatus.REJECTED
+        ).count(),
+        "Flagged": Property.objects.filter(
+            moderation_status=Property.ModerationStatus.FLAGGED
+        ).count(),
+    }
+
+    # ---- Users by role (doughnut) ----
+    chart_roles = {
+        "Owners": User.objects.filter(role=User.Role.OWNER).count(),
+        "Customers": User.objects.filter(role=User.Role.CUSTOMER).count(),
+        "Admins": User.objects.filter(role=User.Role.ADMIN).count(),
+    }
+
+    # ---- Top lists (plain dicts → JSON-serializable) ----
+    top_locations = list(
         Property.objects.values("county", "town_area")
         .annotate(count=Count("id"))
         .order_by("-count")[:5]
     )
-
-    top_owners = (
-        User.objects.filter(role=User.Role.OWNER)
-        .annotate(property_count=Count("properties"))
-        .order_by("-property_count")[:5]
-    )
+    top_owners = [
+        {"username": u.username, "property_count": u.property_count}
+        for u in (
+            User.objects.filter(role=User.Role.OWNER)
+            .annotate(property_count=Count("properties"))
+            .order_by("-property_count")[:5]
+        )
+    ]
 
     context = {
+        # Property KPIs
         "total_properties": Property.objects.count(),
-        "approved_properties": Property.objects.filter(
-            moderation_status=Property.ModerationStatus.APPROVED
-        ).count(),
-        "pending_properties": Property.objects.filter(
-            moderation_status=Property.ModerationStatus.PENDING
-        ).count(),
-        "rejected_properties": Property.objects.filter(
-            moderation_status=Property.ModerationStatus.REJECTED
-        ).count(),
+        "approved_properties": chart_status["Approved"],
+        "pending_properties": chart_status["Pending"],
+        "rejected_properties": chart_status["Rejected"],
         "featured_properties": Property.objects.filter(is_featured=True).count(),
 
+        # User KPIs
         "total_users": User.objects.count(),
-        "total_owners": User.objects.filter(role=User.Role.OWNER).count(),
-        "total_customers": User.objects.filter(role=User.Role.CUSTOMER).count(),
+        "total_owners": chart_roles["Owners"],
+        "total_customers": chart_roles["Customers"],
         "verified_owners": User.objects.filter(
             role=User.Role.OWNER, is_document_verified=True
         ).count(),
         "new_users_30d": User.objects.filter(date_joined__gte=last_30).count(),
 
+        # Verification KPIs
         "pending_verifications": OwnerVerification.objects.filter(
             status=OwnerVerification.Status.PENDING
         ).count(),
@@ -707,11 +747,13 @@ def analytics_view(request):
             status=OwnerVerification.Status.VERIFIED
         ).count(),
 
+        # Inquiry KPIs
         "total_inquiries": Inquiry.objects.count(),
         "open_inquiries": Inquiry.objects.exclude(
             status=Inquiry.Status.CLOSED
         ).count(),
 
+        # Revenue KPIs
         "total_revenue": (
             completed_tx.aggregate(total=Sum("amount_kes"))["total"] or 0
         ),
@@ -730,8 +772,15 @@ def analytics_view(request):
             ).aggregate(total=Sum("amount_kes"))["total"] or 0
         ),
 
+        # Lists for tables + charts
         "top_locations": top_locations,
         "top_owners": top_owners,
+
+        # Chart.js payloads (serialized via json_script)
+        "chart_trend_labels": chart_trend_labels,
+        "chart_trend_values": chart_trend_values,
+        "chart_status": chart_status,
+        "chart_roles": chart_roles,
     }
     return render(request, "administration/analytics.html", context)
 

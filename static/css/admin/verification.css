@@ -11,3 +11,17 @@
 @media (min-width: 640px) {
   .verification-docs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.verification-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.verification-meta__item {
+  font-size: 0.6875rem;
+  color: var(--slate-500);
+  padding: 0.125rem 0.5rem;
+  background: var(--slate-100);
+  border-radius: var(--radius-full);
+}

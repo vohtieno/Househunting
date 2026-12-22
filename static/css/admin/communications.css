@@ -1,8 +1,28 @@
 /* ============================================================
-   Announcements
+   Communications — announcements
    ============================================================ */
 
 .announcement-preview {
-  font-size: 0.75rem; color: var(--slate-600);
-  max-width: 32rem; overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  color: var(--slate-600);
+  max-width: 32rem;
+  overflow-wrap: anywhere;
+}
+
+.announcement-badge-audience {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-full);
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: var(--blue-50);
+  color: var(--blue-600);
+  white-space: nowrap;
+}
+
+.announcement-textarea {
+  min-height: 7rem;
+  resize: vertical;
 }

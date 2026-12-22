@@ -1,7 +1,6 @@
 /* ============================================================
-   Sidebar drawer + collapsible nav groups
-   Desktop: hover opens groups (CSS), click toggles too.
-   Mobile: tap toggles groups; drawer opens/closes.
+   Sidebar — icon rail on small screens, expands on click.
+   Desktop: hover reveals nav groups.
    ============================================================ */
 
 (function () {
@@ -9,55 +8,83 @@
 
   var sidebar = document.getElementById("admin-sidebar");
   var backdrop = document.getElementById("admin-sidebar-backdrop");
-  var openBtn = document.getElementById("admin-sidebar-open");
   var closeBtn = document.getElementById("admin-sidebar-close");
   var DESKTOP = window.matchMedia("(min-width: 1024px)");
 
-  function setDrawer(open) {
-    if (!sidebar) return;
+  if (!sidebar) return;
+
+  /* ---------- Expand / collapse the rail ---------- */
+
+  function setOpen(open) {
     sidebar.classList.toggle("is-open", open);
     if (backdrop) backdrop.classList.toggle("is-visible", open);
-    if (openBtn) openBtn.classList.toggle("is-hidden", open);
-    document.body.classList.toggle("sidebar-open", open);
+    document.body.classList.toggle("sidebar-open", open && !DESKTOP.matches);
   }
 
-  if (openBtn) openBtn.addEventListener("click", function () { setDrawer(true); });
-  if (closeBtn) closeBtn.addEventListener("click", function () { setDrawer(false); });
-  if (backdrop) backdrop.addEventListener("click", function () { setDrawer(false); });
-
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") setDrawer(false);
+  /* Clicking anywhere on the collapsed rail expands it */
+  sidebar.addEventListener("click", function (event) {
+    if (DESKTOP.matches) return;                     // desktop: always expanded
+    if (sidebar.classList.contains("is-open")) return;
+    if (event.target.closest("a, button")) return;   // don't hijack link/button clicks
+    setOpen(true);
   });
 
-  if (sidebar) {
-    sidebar.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        if (!DESKTOP.matches) setDrawer(false);
-      });
-    });
-  }
+  /* Group toggles: in rail mode → expand rail first; when expanded → accordion */
+  sidebar.querySelectorAll(".nav-group__toggle").forEach(function (toggle) {
+    toggle.addEventListener("click", function (event) {
+      if (DESKTOP.matches) return;
 
-  function onBreakpoint(e) { if (e.matches) setDrawer(false); }
-  if (DESKTOP.addEventListener) DESKTOP.addEventListener("change", onBreakpoint);
-  else if (DESKTOP.addListener) DESKTOP.addListener(onBreakpoint);
+      if (!sidebar.classList.contains("is-open")) {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(true);
+        return;
+      }
 
-  /* Collapsible groups */
-  document.querySelectorAll(".nav-group").forEach(function (group) {
-    var toggle = group.querySelector(".nav-group__toggle");
-    var hasActive = group.querySelector(".admin-sidebar__sublink.is-active");
-
-    if (hasActive) {
-      group.classList.add("has-active");
-      group.classList.add("is-open");
-      if (toggle) toggle.setAttribute("aria-expanded", "true");
-    }
-
-    if (!toggle) return;
-
-    toggle.addEventListener("click", function () {
+      var group = toggle.closest(".nav-group");
       var open = !group.classList.contains("is-open");
       group.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
     });
+  });
+
+  /* Close button inside the expanded sidebar */
+  if (closeBtn) {
+    closeBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      setOpen(false);
+    });
+  }
+
+  /* Backdrop click collapses */
+  if (backdrop) {
+    backdrop.addEventListener("click", function () { setOpen(false); });
+  }
+
+  /* Escape collapses */
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") setOpen(false);
+  });
+
+  /* Clicking a sublink collapses the rail on mobile after navigation */
+  sidebar.querySelectorAll("a").forEach(function (link) {
+    link.addEventListener("click", function () {
+      if (DESKTOP.matches) return;
+      setTimeout(function () { setOpen(false); }, 10);
+    });
+  });
+
+  /* If viewport grows to desktop, drop the is-open state */
+  function onBreakpoint(e) {
+    if (e.matches) setOpen(false);
+  }
+  if (DESKTOP.addEventListener) DESKTOP.addEventListener("change", onBreakpoint);
+  else if (DESKTOP.addListener) DESKTOP.addListener(onBreakpoint);
+
+  /* Mark groups that contain the active sublink */
+  sidebar.querySelectorAll(".nav-group").forEach(function (group) {
+    if (group.querySelector(".admin-sidebar__sublink.is-active")) {
+      group.classList.add("has-active");
+    }
   });
 })();

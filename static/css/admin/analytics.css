@@ -1,14 +1,47 @@
 /* ============================================================
-   Analytics
+   Analytics — cards and chart wrappers
    ============================================================ */
 
-.analytics-section { margin-bottom: 1rem; }
-.analytics-section .stat-grid { margin-bottom: 0; }
+.analytics-card { margin-bottom: 1rem; }
+.analytics-card .stat-grid { margin-bottom: 0; }
 
+.chart-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+@media (min-width: 1024px) {
+  .chart-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.chart-wrap {
+  position: relative;
+  width: 100%;
+}
+.chart-wrap canvas {
+  width: 100% !important;
+  max-height: 320px;
+}
+
+.chart-wrap--donut {
+  max-width: 280px;
+  margin: 0 auto;
+}
+.chart-wrap--donut canvas {
+  max-height: 280px;
+}
+
+/* KPI blocks (kept for compatibility) */
+.analytics-section { margin-bottom: 1rem; }
 .analytics-kpi {
-  display: flex; flex-direction: column; gap: 0.25rem;
-  padding: 1rem; background: #fff;
-  border: 1px solid var(--slate-200); border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius);
 }
 .analytics-kpi__label { font-size: 0.6875rem; color: var(--slate-500); }
 .analytics-kpi__value { font-size: 1.5rem; font-weight: 700; }
