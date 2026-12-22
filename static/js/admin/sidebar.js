@@ -18,7 +18,6 @@
     document.body.classList.toggle("sidebar-open", open && !DESKTOP.matches);
   }
 
-  /* Click anywhere on the collapsed rail → expand */
   sidebar.addEventListener("click", function (event) {
     if (DESKTOP.matches) return;
     if (sidebar.classList.contains("is-open")) return;
@@ -26,7 +25,6 @@
     setOpen(true);
   });
 
-  /* Group toggles: expand rail first if collapsed; otherwise accordion */
   sidebar.querySelectorAll(".nav-group__toggle").forEach(function (toggle) {
     toggle.addEventListener("click", function (event) {
       if (DESKTOP.matches) return;
@@ -71,7 +69,6 @@
   if (DESKTOP.addEventListener) DESKTOP.addEventListener("change", onBreakpoint);
   else if (DESKTOP.addListener) DESKTOP.addListener(onBreakpoint);
 
-  /* Mark groups containing the active sublink */
   sidebar.querySelectorAll(".nav-group").forEach(function (group) {
     if (group.querySelector(".admin-sidebar__sublink.is-active")) {
       group.classList.add("has-active");
