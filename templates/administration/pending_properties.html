@@ -1,0 +1,64 @@
+{% extends "administration/base.html" %}
+{% block title %}Pending Properties{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Pending Properties</h1>
+<p class="page-subtitle">Approve listings to make them visible to customers.</p>
+
+{% if properties %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Owner</th>
+            <th>Location</th>
+            <th>Rent (KES)</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in properties %}
+            <tr>
+              <td class="table__title">{{ p.title }}</td>
+              <td>{{ p.owner.username }}</td>
+              <td>{{ p.town_area }}, {{ p.county }}</td>
+              <td>{{ p.rent_kes }}</td>
+              <td>
+                <div class="table__actions">
+                  <a href="{% url 'administration:property_detail' p.pk %}"
+                     class="btn btn--outline btn--sm">Review</a>
+                  <form method="post" action="{% url 'administration:approve_property' p.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--success btn--sm">Approve</button>
+                  </form>
+                  <form method="post" action="{% url 'administration:reject_property' p.pk %}"
+                        data-confirm="Reject '{{ p.title }}'?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--danger btn--sm">Reject</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
+      {% endif %}
+      <span class="pagination__info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}">Next</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="empty-state">No pending properties.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Administration{% endblock %} | Househunting</title>
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+</head>
+<body>
+  <header class="admin-header">
+    <div class="admin-brand">
+      <button type="button" id="admin-sidebar-toggle" class="btn btn--outline btn--sm" aria-label="Toggle menu">☰</button>
+      <a href="{% url 'administration:dashboard' %}" class="admin-brand__wrap" style="display:flex;align-items:center;gap:0.625rem;">
+        <span class="admin-brand__badge">AD</span>
+        <span class="admin-brand__text">
+          <span class="admin-brand__title">Househunting</span>
+          <span class="admin-brand__subtitle">Administration</span>
+        </span>
+      </a>
+    </div>
+
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn--outline">Log out</button>
+    </form>
+  </header>
+
+  <div class="admin-shell">
+    <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop"></div>
+
+    <aside id="admin-sidebar" class="admin-sidebar">
+      <nav class="admin-sidebar__nav" aria-label="Administration navigation">
+        <a href="{% url 'administration:dashboard' %}"
+           class="admin-sidebar__link {% if request.resolver_match.url_name == 'dashboard' %}admin-sidebar__link--active{% endif %}">
+          Overview
+        </a>
+        <a href="{% url 'administration:pending_verifications' %}"
+           class="admin-sidebar__link {% if 'verification' in request.resolver_match.url_name %}admin-sidebar__link--active{% endif %}">
+          Owner Verifications
+        </a>
+        <a href="{% url 'administration:pending_properties' %}"
+           class="admin-sidebar__link {% if 'propert' in request.resolver_match.url_name %}admin-sidebar__link--active{% endif %}">
+          Property Moderation
+        </a>
+      </nav>
+    </aside>
+
+    <main class="admin-main">
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+            <div class="message message--{{ message.tags|default:'info' }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <script src="{% static 'js/admin.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{% extends "administration/base.html" %}
+{% block title %}Verification Detail{% endblock %}
+
+{% block content %}
+<a href="{% url 'administration:pending_verifications' %}" class="back-link">&larr; Back to queue</a>
+
+<div class="card" style="margin-top:1rem;">
+  <div class="card__body">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h1 class="page-title" style="margin:0;">{{ verification.user.username }}</h1>
+      <span class="badge">{{ verification.get_status_display }}</span>
+    </div>
+
+    <dl class="detail-grid">
+      <div><dt>National ID</dt><dd>{{ verification.national_id }}</dd></div>
+      <div><dt>Chief Phone</dt><dd>{{ verification.chief_phone }}</dd></div>
+      <div class="span-2"><dt>Property Address</dt><dd>{{ verification.property_address }}</dd></div>
+      <div><dt>Submitted</dt><dd>{{ verification.submitted_at|date:"Y-m-d H:i" }}</dd></div>
+    </dl>
+
+    <div class="detail-grid" style="margin-top:1.25rem;">
+      <div class="doc-card">
+        <div class="doc-card__label">Title Deed</div>
+        {% if verification.title_deed_document %}
+          <a href="{{ verification.title_deed_document.url }}" target="_blank" class="doc-card__link">Open document ↗</a>
+        {% else %}
+          <span class="doc-card__missing">Missing</span>
+        {% endif %}
+      </div>
+      <div class="doc-card">
+        <div class="doc-card__label">House Document</div>
+        {% if verification.house_document %}
+          <a href="{{ verification.house_document.url }}" target="_blank" class="doc-card__link">Open document ↗</a>
+        {% else %}
+          <span class="doc-card__missing">Missing</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="action-row">
+      <form method="post" action="{% url 'administration:approve_verification' verification.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn--success">Approve</button>
+      </form>
+      <form method="post" action="{% url 'administration:reject_verification' verification.pk %}"
+            data-confirm="Reject this verification?">
+        {% csrf_token %}
+        <button type="submit" class="btn btn--danger">Reject</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

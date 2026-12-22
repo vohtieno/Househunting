@@ -1,30 +1,31 @@
-from functools import wraps
-
 from django.contrib import messages
-from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Sum
+from django.core.paginator import Paginator
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
 
-from accounts.forms import LoginForm, RegisterForm, VerifyEmailForm
-from payments.models import MpesaTransaction
+from accounts.models import OwnerVerification, User
 from properties.models import Property
-from subscriptions.models import UserSubscription
 
-from .models import Announcement
 
-User = get_user_model()
+def _is_admin(user):
+    return user.is_authenticated and (
+        user.is_superuser or user.role == User.Role.ADMIN
+    )
 
 
 def admin_required(view_func):
+    """Redirect non-admins away from administration views."""
+    from functools import wraps
+
     @wraps(view_func)
     @login_required
     def _wrapped(request, *args, **kwargs):
-        user = request.user
-        is_admin = getattr(user, "role", None) == User.Role.ADMIN or user.is_superuser or user.is_staff
-        if not is_admin:
-            messages.error(request, "You do not have permission to access the administration panel.")
-            return redirect("dashboard:home")
+        if not _is_admin(request.user):
+            messages.error(request, "Administrator access required.")
+            return redirect(reverse("dashboard:home"))
         return view_func(request, *args, **kwargs)
 
     return _wrapped
@@ -32,119 +33,159 @@ def admin_required(view_func):
 
 @admin_required
 def dashboard_view(request):
-    query = (request.GET.get("q") or "").strip()
-
-    users_qs = User.objects.order_by("-date_joined")
-    properties_qs = (
-        Property.objects.select_related("owner").order_by("-created_at")
-        if hasattr(Property, "created_at")
-        else Property.objects.select_related("owner").order_by("-id")
-    )
-    transactions_qs = MpesaTransaction.objects.select_related("user", "property", "plan").order_by("-created_at")
-    announcements_qs = Announcement.objects.order_by("-id")
-
-    if query:
-        users_qs = users_qs.filter(
-            Q(username__icontains=query)
-            | Q(email__icontains=query)
-            | Q(phone__icontains=query)
-        )
-        properties_qs = properties_qs.filter(
-            Q(title__icontains=query) | Q(location__icontains=query)
-        )
-
-    total_users = User.objects.count()
-    total_owners = User.objects.filter(role=User.Role.OWNER).count()
-    total_customers = User.objects.filter(role=User.Role.CUSTOMER).count()
-    total_properties = Property.objects.count()
-    active_subscriptions = UserSubscription.objects.count()
-
-    completed_filter = Q(status__iexact="COMPLETED") | Q(status__iexact="SUCCESS") | Q(status__iexact="PAID")
-    total_revenue = (
-        MpesaTransaction.objects.filter(completed_filter).aggregate(total=Sum("amount_kes"))["total"] or 0
-    )
-
+    """Administration overview with counts and quick links."""
     context = {
-        "query": query,
-        "users": users_qs[:20],
-        "properties": properties_qs[:20],
-        "transactions": transactions_qs[:20],
-        "announcements": announcements_qs[:20],
-        "total_users": total_users,
-        "total_owners": total_owners,
-        "total_customers": total_customers,
-        "total_properties": total_properties,
-        "active_subscriptions": active_subscriptions,
-        "total_revenue": total_revenue,
-        "login_form": LoginForm(),
-        "register_form": RegisterForm(),
-        "verify_form": VerifyEmailForm(),
+        "pending_verifications_count": OwnerVerification.objects.filter(
+            status=OwnerVerification.Status.PENDING
+        ).count(),
+        "pending_properties_count": Property.objects.filter(
+            moderation_status=Property.ModerationStatus.PENDING
+        ).count(),
+        "approved_properties_count": Property.objects.filter(
+            moderation_status=Property.ModerationStatus.APPROVED
+        ).count(),
+        "total_owners_count": User.objects.filter(role=User.Role.OWNER).count(),
+        "total_customers_count": User.objects.filter(role=User.Role.CUSTOMER).count(),
     }
     return render(request, "administration/dashboard.html", context)
 
 
-admin_dashboard = dashboard_view
+# ---------------------------------------------------------------------------
+# Owner verification
+# ---------------------------------------------------------------------------
+
+@admin_required
+def pending_verifications(request):
+    qs = (
+        OwnerVerification.objects.filter(status=OwnerVerification.Status.PENDING)
+        .select_related("user")
+        .order_by("submitted_at")
+    )
+    paginator = Paginator(qs, 20)
+    page = paginator.get_page(request.GET.get("page"))
+    return render(
+        request,
+        "administration/pending_verifications.html",
+        {"page_obj": page, "verifications": page.object_list},
+    )
 
 
 @admin_required
-def toggle_user_active_view(request, user_id):
-    if request.method != "POST":
-        return redirect("administration:dashboard")
-
-    target_user = get_object_or_404(User, id=user_id)
-    if target_user == request.user:
-        messages.warning(request, "You cannot deactivate your own account.")
-        return redirect("administration:dashboard")
-
-    target_user.is_active = not target_user.is_active
-    target_user.save(update_fields=["is_active"])
-    state = "activated" if target_user.is_active else "deactivated"
-    messages.success(request, f"User '{target_user.username}' has been {state}.")
-    return redirect("administration:dashboard")
+def verification_detail(request, pk):
+    verification = get_object_or_404(
+        OwnerVerification.objects.select_related("user"), pk=pk
+    )
+    return render(
+        request,
+        "administration/verification_detail.html",
+        {"verification": verification},
+    )
 
 
 @admin_required
-def toggle_document_verified_view(request, user_id):
-    if request.method != "POST":
-        return redirect("administration:dashboard")
+@require_POST
+@transaction.atomic
+def approve_verification(request, pk):
+    verification = get_object_or_404(
+        OwnerVerification.objects.select_related("user"), pk=pk
+    )
 
-    target_user = get_object_or_404(User, id=user_id)
-    target_user.is_document_verified = not target_user.is_document_verified
-    target_user.save(update_fields=["is_document_verified"])
-    status_label = "verified" if target_user.is_document_verified else "unverified"
-    messages.success(request, f"Documents for '{target_user.username}' marked as {status_label}.")
-    return redirect("administration:dashboard")
+    if verification.status == OwnerVerification.Status.VERIFIED:
+        messages.info(request, "This owner is already verified.")
+        return redirect(reverse("administration:pending_verifications"))
 
+    verification.status = OwnerVerification.Status.VERIFIED
+    verification.save(update_fields=["status", "updated_at"])
 
-@admin_required
-def create_announcement_view(request):
-    if request.method != "POST":
-        return redirect("administration:dashboard")
+    # Keep the User flag in sync so `is_verified` is true either way.
+    user = verification.user
+    if not user.is_document_verified:
+        user.is_document_verified = True
+        user.save(update_fields=["is_document_verified"])
 
-    title = (request.POST.get("title") or "").strip()
-    message = (request.POST.get("message") or "").strip()
-
-    if not title or not message:
-        messages.error(request, "Both an announcement title and message are required.")
-        return redirect("administration:dashboard")
-
-    create_kwargs = {"title": title, "message": message}
-    if hasattr(Announcement, "created_by"):
-        create_kwargs["created_by"] = request.user
-    elif hasattr(Announcement, "author"):
-        create_kwargs["author"] = request.user
-
-    Announcement.objects.create(**create_kwargs)
-    messages.success(request, "Announcement published.")
-    return redirect("administration:dashboard")
+    messages.success(
+        request,
+        f"{user.username} has been verified. Their owner tools are now unlocked.",
+    )
+    return redirect(reverse("administration:pending_verifications"))
 
 
 @admin_required
-def delete_announcement_view(request, announcement_id):
-    if request.method != "POST":
-        return redirect("administration:dashboard")
+@require_POST
+@transaction.atomic
+def reject_verification(request, pk):
+    verification = get_object_or_404(
+        OwnerVerification.objects.select_related("user"), pk=pk
+    )
 
-    announcement = get_object_or_404(Announcement, id=announcement_id)
-    announcement.delete()
-    messages.success(request, "Announcement deleted.")
-    return redirect("administration:dashboard")
+    verification.status = OwnerVerification.Status.REJECTED
+    verification.save(update_fields=["status", "updated_at"])
+
+    user = verification.user
+    if user.is_document_verified:
+        user.is_document_verified = False
+        user.save(update_fields=["is_document_verified"])
+
+    messages.warning(
+        request,
+        f"{user.username}'s verification was rejected. They can resubmit.",
+    )
+    return redirect(reverse("administration:pending_verifications"))
+
+
+# ---------------------------------------------------------------------------
+# Property moderation
+# ---------------------------------------------------------------------------
+
+@admin_required
+def pending_properties(request):
+    qs = (
+        Property.objects.filter(
+            moderation_status=Property.ModerationStatus.PENDING
+        )
+        .select_related("owner")
+        .prefetch_related("images")
+        .order_by("-created_at")
+    )
+    paginator = Paginator(qs, 20)
+    page = paginator.get_page(request.GET.get("page"))
+    return render(
+        request,
+        "administration/pending_properties.html",
+        {"page_obj": page, "properties": page.object_list},
+    )
+
+
+@admin_required
+def property_detail(request, pk):
+    prop = get_object_or_404(
+        Property.objects.select_related("owner").prefetch_related("images"),
+        pk=pk,
+    )
+    return render(
+        request,
+        "administration/property_detail.html",
+        {"property": prop},
+    )
+
+
+@admin_required
+@require_POST
+@transaction.atomic
+def approve_property(request, pk):
+    prop = get_object_or_404(Property, pk=pk)
+    prop.moderation_status = Property.ModerationStatus.APPROVED
+    prop.save(update_fields=["moderation_status", "updated_at"])
+    messages.success(request, f"'{prop.title}' approved and is now public.")
+    return redirect(reverse("administration:pending_properties"))
+
+
+@admin_required
+@require_POST
+@transaction.atomic
+def reject_property(request, pk):
+    prop = get_object_or_404(Property, pk=pk)
+    prop.moderation_status = Property.ModerationStatus.REJECTED
+    prop.save(update_fields=["moderation_status", "updated_at"])
+    messages.warning(request, f"'{prop.title}' rejected.")
+    return redirect(reverse("administration:pending_properties"))

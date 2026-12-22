@@ -6,8 +6,48 @@ app_name = "administration"
 
 urlpatterns = [
     path("", views.dashboard_view, name="dashboard"),
-    path("users/<int:user_id>/toggle-active/", views.toggle_user_active_view, name="toggle_user_active"),
-    path("users/<int:user_id>/toggle-verified/", views.toggle_document_verified_view, name="toggle_document_verified"),
-    path("announcements/create/", views.create_announcement_view, name="create_announcement"),
-    path("announcements/<int:announcement_id>/delete/", views.delete_announcement_view, name="delete_announcement"),
+
+    # Owner verification
+    path(
+        "verifications/",
+        views.pending_verifications,
+        name="pending_verifications",
+    ),
+    path(
+        "verifications/<int:pk>/",
+        views.verification_detail,
+        name="verification_detail",
+    ),
+    path(
+        "verifications/<int:pk>/approve/",
+        views.approve_verification,
+        name="approve_verification",
+    ),
+    path(
+        "verifications/<int:pk>/reject/",
+        views.reject_verification,
+        name="reject_verification",
+    ),
+
+    # Property moderation
+    path(
+        "properties/",
+        views.pending_properties,
+        name="pending_properties",
+    ),
+    path(
+        "properties/<int:pk>/",
+        views.property_detail,
+        name="property_detail",
+    ),
+    path(
+        "properties/<int:pk>/approve/",
+        views.approve_property,
+        name="approve_property",
+    ),
+    path(
+        "properties/<int:pk>/reject/",
+        views.reject_property,
+        name="reject_property",
+    ),
 ]

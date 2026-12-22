@@ -1,0 +1,43 @@
+{% extends "administration/base.html" %}
+{% block title %}Property Review{% endblock %}
+
+{% block content %}
+<a href="{% url 'administration:pending_properties' %}" class="back-link">&larr; Back to queue</a>
+
+<div class="card" style="margin-top:1rem;">
+  <div class="card__body">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h1 class="page-title" style="margin:0;">{{ property.title }}</h1>
+      <span class="badge">{{ property.get_moderation_status_display }}</span>
+    </div>
+
+    <dl class="detail-grid" style="margin-bottom:1rem;">
+      <div><dt>Owner</dt><dd>{{ property.owner.username }}</dd></div>
+      <div><dt>Type</dt><dd>{{ property.get_property_type_display }}</dd></div>
+      <div><dt>Location</dt><dd>{{ property.town_area }}, {{ property.county }}</dd></div>
+      <div><dt>Rent</dt><dd>KES {{ property.rent_kes }}</dd></div>
+      <div class="span-2"><dt>Description</dt><dd>{{ property.description }}</dd></div>
+    </dl>
+
+    {% if property.images.all %}
+      <div class="gallery">
+        {% for img in property.images.all %}
+          <img src="{{ img.image.url }}" alt="Property image">
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="action-row">
+      <form method="post" action="{% url 'administration:approve_property' property.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn--success">Approve</button>
+      </form>
+      <form method="post" action="{% url 'administration:reject_property' property.pk %}"
+            data-confirm="Reject '{{ property.title }}'?">
+        {% csrf_token %}
+        <button type="submit" class="btn btn--danger">Reject</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
