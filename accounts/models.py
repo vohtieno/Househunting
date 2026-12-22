@@ -12,7 +12,7 @@ class User(AbstractUser):
         OWNER = "OWNER", "House Owner"
         ADMIN = "ADMIN", "Admin"
 
-      qqqq    role = models.CharField(
+    role = models.CharField(
         max_length=20,
         choices=Role.choices,
         default=Role.CUSTOMER,
