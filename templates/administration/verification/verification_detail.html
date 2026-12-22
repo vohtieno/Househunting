@@ -8,7 +8,7 @@
   <div class="card__body">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
       <h1 class="page-title" style="margin:0;">{{ verification.user.username }}</h1>
-      <span class="badge">{{ verification.get_status_display }}</span>
+      <span class="table__chip table__chip--{{ verification.status|lower }}">{{ verification.get_status_display }}</span>
     </div>
 
     <dl class="detail-grid">
@@ -16,6 +16,7 @@
       <div><dt>Chief Phone</dt><dd>{{ verification.chief_phone }}</dd></div>
       <div class="span-2"><dt>Property Address</dt><dd>{{ verification.property_address }}</dd></div>
       <div><dt>Submitted</dt><dd>{{ verification.submitted_at|date:"Y-m-d H:i" }}</dd></div>
+      <div><dt>Last Updated</dt><dd>{{ verification.updated_at|date:"Y-m-d H:i" }}</dd></div>
     </dl>
 
     <div class="detail-grid" style="margin-top:1.25rem;">

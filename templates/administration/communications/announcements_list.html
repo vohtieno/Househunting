@@ -1,0 +1,55 @@
+{% extends "administration/base.html" %}
+{% block title %}Announcements{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+  <div>
+    <h1 class="page-title" style="margin:0;">Announcements</h1>
+    <p class="page-subtitle" style="margin:0;">Broadcast messages to users by audience.</p>
+  </div>
+  <a href="{% url 'administration:announcement_create' %}" class="btn btn--dark">New Announcement</a>
+</div>
+
+{% if announcements %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Audience</th>
+            <th>Active</th>
+            <th>Created</th>
+            <th class="table__right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in announcements %}
+            <tr>
+              <td class="table__title">{{ a.title }}</td>
+              <td>{{ a.get_audience_role_display }}</td>
+              <td>{% if a.is_active %}<span class="badge badge--success">Active</span>{% else %}<span class="badge">Inactive</span>{% endif %}</td>
+              <td>{{ a.created_at|date:"Y-m-d H:i" }}</td>
+              <td>
+                <div class="table__actions">
+                  <form method="post" action="{% url 'administration:announcement_toggle' a.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--outline btn--sm">{% if a.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                  </form>
+                  <form method="post" action="{% url 'administration:announcement_delete' a.pk %}"
+                        data-confirm="Delete '{{ a.title }}'?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state">No announcements yet.</div>
+{% endif %}
+{% endblock %}

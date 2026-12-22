@@ -1,0 +1,66 @@
+{% extends "administration/base.html" %}
+{% block title %}Inquiries{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Inquiries</h1>
+<p class="page-subtitle">Customer messages about properties.</p>
+
+<form method="get" class="filter-bar">
+  <div class="form-row">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <option value="NEW" {% if status_filter == "NEW" %}selected{% endif %}>New</option>
+      <option value="CONTACTED" {% if status_filter == "CONTACTED" %}selected{% endif %}>Contacted</option>
+      <option value="CLOSED" {% if status_filter == "CLOSED" %}selected{% endif %}>Closed</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn--dark">Filter</button>
+  <a href="{% url 'administration:inquiries_list' %}" class="btn btn--outline">Reset</a>
+</form>
+
+{% if inquiries %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>Customer</th>
+            <th>Message</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th class="table__right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in inquiries %}
+            <tr>
+              <td><a href="{% url 'administration:property_detail' i.property.pk %}" class="table__title">{{ i.property.title }}</a></td>
+              <td>{{ i.customer.username }}</td>
+              <td>{{ i.message|truncatechars:60 }}</td>
+              <td><span class="table__chip table__chip--{{ i.status|lower }}">{{ i.get_status_display }}</span></td>
+              <td>{{ i.created_at|date:"Y-m-d H:i" }}</td>
+              <td>
+                <div class="table__actions">
+                  <a href="{% url 'administration:inquiry_detail' i.pk %}" class="btn btn--outline btn--sm">View</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&status={{ status_filter }}">Previous</a>{% endif %}
+      <span class="pagination__info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&status={{ status_filter }}">Next</a>{% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="empty-state">No inquiries match this filter.</div>
+{% endif %}
+{% endblock %}

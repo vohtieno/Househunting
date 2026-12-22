@@ -1,0 +1,8 @@
+/* ============================================================
+   Announcements
+   ============================================================ */
+
+.announcement-preview {
+  font-size: 0.75rem; color: var(--slate-600);
+  max-width: 32rem; overflow-wrap: anywhere;
+}

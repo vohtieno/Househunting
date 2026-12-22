@@ -1,0 +1,29 @@
+/* ============================================================
+   Notifications
+   ============================================================ */
+
+.notification-list { list-style: none; margin: 0; padding: 0; }
+
+.notification-item {
+  display: flex; align-items: flex-start; gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-top: 1px solid var(--slate-100);
+}
+.notification-item:first-child { border-top: 0; }
+.notification-item:hover { background: var(--slate-50); }
+
+.notification-item__dot {
+  width: 0.5rem; height: 0.5rem; border-radius: 9999px;
+  margin-top: 0.45rem; flex-shrink: 0; background: var(--slate-300);
+}
+.notification-item__dot--high { background: var(--red-600); }
+.notification-item__dot--medium { background: var(--amber-600); }
+.notification-item__dot--low { background: var(--slate-400); }
+
+.notification-item__body { flex: 1; min-width: 0; }
+.notification-item__title { font-size: 0.8125rem; font-weight: 600; color: var(--slate-900); }
+.notification-item__detail {
+  font-size: 0.75rem; color: var(--slate-600);
+  margin-top: 0.125rem; overflow-wrap: anywhere;
+}
+.notification-item__meta { font-size: 0.6875rem; color: var(--slate-400); margin-top: 0.25rem; }

@@ -1,0 +1,66 @@
+{% extends "administration/base.html" %}
+{% block title %}All Verifications{% endblock %}
+
+{% block content %}
+<h1 class="page-title">All Owner Verifications</h1>
+<p class="page-subtitle">Full history of verification submissions.</p>
+
+<form method="get" class="filter-bar">
+  <div class="form-row">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <option value="PENDING" {% if status_filter == "PENDING" %}selected{% endif %}>Pending Review</option>
+      <option value="VERIFIED" {% if status_filter == "VERIFIED" %}selected{% endif %}>Verified</option>
+      <option value="REJECTED" {% if status_filter == "REJECTED" %}selected{% endif %}>Rejected</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn--dark">Filter</button>
+  <a href="{% url 'administration:all_verifications' %}" class="btn btn--outline">Reset</a>
+</form>
+
+{% if verifications %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Owner</th>
+            <th>National ID</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th>Submitted</th>
+            <th class="table__right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in verifications %}
+            <tr>
+              <td class="table__title">{{ v.user.username }}</td>
+              <td>{{ v.national_id }}</td>
+              <td>{{ v.property_address }}</td>
+              <td><span class="table__chip table__chip--{{ v.status|lower }}">{{ v.get_status_display }}</span></td>
+              <td>{{ v.submitted_at|date:"Y-m-d H:i" }}</td>
+              <td>
+                <div class="table__actions">
+                  <a href="{% url 'administration:verification_detail' v.pk %}" class="btn btn--outline btn--sm">Review</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&status={{ status_filter }}">Previous</a>{% endif %}
+      <span class="pagination__info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&status={{ status_filter }}">Next</a>{% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="empty-state">No verifications match this filter.</div>
+{% endif %}
+{% endblock %}

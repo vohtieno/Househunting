@@ -15,7 +15,7 @@
             <th>National ID</th>
             <th>Location</th>
             <th>Submitted</th>
-            <th style="text-align:right;">Actions</th>
+            <th class="table__right">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -27,15 +27,16 @@
               <td>{{ v.submitted_at|date:"Y-m-d H:i" }}</td>
               <td>
                 <div class="table__actions">
-                  <a href="{% url 'administration:verification_detail' v.pk %}"
-                     class="btn btn--outline btn--sm">Review</a>
+                  <a href="{% url 'administration:verification_detail' v.pk %}" class="btn btn--outline btn--sm">Review</a>
                   <form method="post" action="{% url 'administration:approve_verification' v.pk %}">
                     {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
                     <button type="submit" class="btn btn--success btn--sm">Approve</button>
                   </form>
                   <form method="post" action="{% url 'administration:reject_verification' v.pk %}"
                         data-confirm="Reject {{ v.user.username }}'s verification?">
                     {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
                     <button type="submit" class="btn btn--danger btn--sm">Reject</button>
                   </form>
                 </div>
@@ -49,13 +50,9 @@
 
   {% if page_obj.has_other_pages %}
     <div class="pagination">
-      {% if page_obj.has_previous %}
-        <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
-      {% endif %}
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
       <span class="pagination__info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-      {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}">Next</a>
-      {% endif %}
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
     </div>
   {% endif %}
 {% else %}

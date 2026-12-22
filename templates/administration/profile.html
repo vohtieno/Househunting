@@ -1,0 +1,57 @@
+{% extends "administration/base.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">My Profile</h1>
+    <p class="page-subtitle">Your administrator account.</p>
+  </div>
+  <a href="{% url 'administration:settings' %}" class="btn btn--dark">Settings</a>
+</div>
+
+<div class="detail-columns">
+  <div class="card">
+    <div class="card__body">
+      <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+        <span class="avatar" style="height:3.5rem;width:3.5rem;font-size:1.125rem;">{{ request.user.username|slice:":1" }}</span>
+        <div>
+          <h2 class="section-title" style="margin:0;">{{ request.user.get_full_name|default:request.user.username }}</h2>
+          <div class="page-subtitle" style="margin:0;">{{ request.user.email }}</div>
+        </div>
+      </div>
+
+      <dl class="detail-grid">
+        <div><dt>Username</dt><dd>{{ request.user.username }}</dd></div>
+        <div><dt>Email</dt><dd>{{ request.user.email|default:"—" }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ request.user.phone|default:"—" }}</dd></div>
+        <div><dt>Role</dt><dd>{{ request.user.get_role_display }}</dd></div>
+        <div><dt>Superuser</dt><dd>{% if request.user.is_superuser %}Yes{% else %}No{% endif %}</dd></div>
+        <div><dt>Last Login</dt><dd>{{ request.user.last_login|date:"Y-m-d H:i"|default:"—" }}</dd></div>
+        <div><dt>Joined</dt><dd>{{ request.user.date_joined|date:"Y-m-d H:i" }}</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card__body">
+        <h2 class="section-title">Quick links</h2>
+        <a href="{% url 'administration:settings' %}" class="admin-sidebar__link--footer">Settings</a>
+        <a href="{% url 'administration:dashboard' %}" class="admin-sidebar__link--footer">Overview</a>
+        <a href="{% url 'administration:analytics' %}" class="admin-sidebar__link--footer">Analytics</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__body">
+        <h2 class="section-title">Sign out</h2>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--danger" style="width:100%;justify-content:center;">Log out</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

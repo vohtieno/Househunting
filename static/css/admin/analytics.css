@@ -1,0 +1,14 @@
+/* ============================================================
+   Analytics
+   ============================================================ */
+
+.analytics-section { margin-bottom: 1rem; }
+.analytics-section .stat-grid { margin-bottom: 0; }
+
+.analytics-kpi {
+  display: flex; flex-direction: column; gap: 0.25rem;
+  padding: 1rem; background: #fff;
+  border: 1px solid var(--slate-200); border-radius: var(--radius);
+}
+.analytics-kpi__label { font-size: 0.6875rem; color: var(--slate-500); }
+.analytics-kpi__value { font-size: 1.5rem; font-weight: 700; }

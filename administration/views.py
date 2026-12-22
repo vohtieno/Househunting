@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.models import OwnerVerification, User
@@ -16,6 +17,7 @@ from payments.models import MpesaTransaction
 from properties.models import Property
 from subscriptions.models import SubscriptionPlan
 
+from .forms import AnnouncementForm, PlatformSettingsForm
 from .models import Announcement
 
 
@@ -45,13 +47,21 @@ def _paginate(request, qs, per_page=20):
     return paginator.get_page(request.GET.get("page"))
 
 
+def _has_field(model, name):
+    return any(f.name == name for f in model._meta.get_fields())
+
+
 # ---------------------------------------------------------------------------
 # Overview
 # ---------------------------------------------------------------------------
 
 @admin_required
 def dashboard_view(request):
-    stats = {
+    plan_count = SubscriptionPlan.objects.count()
+    if _has_field(SubscriptionPlan, "is_active"):
+        plan_count = SubscriptionPlan.objects.filter(is_active=True).count()
+
+    context = {
         "pending_verifications_count": OwnerVerification.objects.filter(
             status=OwnerVerification.Status.PENDING
         ).count(),
@@ -66,30 +76,21 @@ def dashboard_view(request):
         "open_inquiries_count": Inquiry.objects.exclude(
             status=Inquiry.Status.CLOSED
         ).count(),
-        "successful_payments_sum": MpesaTransaction.objects.filter(
-            status=MpesaTransaction.Status.COMPLETED
-        ).aggregate(total=Sum("amount_kes"))["total"] or 0,
-        "active_plans_count": SubscriptionPlan.objects.filter(
-            is_active=True
-        ).count() if hasattr(SubscriptionPlan, "is_active") else SubscriptionPlan.objects.count(),
+        "successful_payments_sum": (
+            MpesaTransaction.objects.filter(
+                status=MpesaTransaction.Status.COMPLETED
+            ).aggregate(total=Sum("amount_kes"))["total"] or 0
+        ),
+        "active_plans_count": plan_count,
+        "recent_verifications": (
+            OwnerVerification.objects.select_related("user")
+            .order_by("-submitted_at")[:5]
+        ),
+        "recent_properties": (
+            Property.objects.select_related("owner").order_by("-created_at")[:5]
+        ),
     }
-    recent_verifications = (
-        OwnerVerification.objects.select_related("user")
-        .order_by("-submitted_at")[:5]
-    )
-    recent_properties = (
-        Property.objects.select_related("owner")
-        .order_by("-created_at")[:5]
-    )
-    return render(
-        request,
-        "administration/dashboard.html",
-        {
-            **stats,
-            "recent_verifications": recent_verifications,
-            "recent_properties": recent_properties,
-        },
-    )
+    return render(request, "administration/dashboard.html", context)
 
 
 # ---------------------------------------------------------------------------
@@ -106,7 +107,7 @@ def pending_verifications(request):
     page = _paginate(request, qs)
     return render(
         request,
-        "administration/pending_verifications.html",
+        "administration/verification/pending_verifications.html",
         {"page_obj": page, "verifications": page.object_list},
     )
 
@@ -124,7 +125,7 @@ def all_verifications(request):
     page = _paginate(request, qs)
     return render(
         request,
-        "administration/all_verifications.html",
+        "administration/verification/all_verifications.html",
         {
             "page_obj": page,
             "verifications": page.object_list,
@@ -140,7 +141,7 @@ def verification_detail(request, pk):
     )
     return render(
         request,
-        "administration/verification_detail.html",
+        "administration/verification/verification_detail.html",
         {"verification": verification},
     )
 
@@ -160,11 +161,11 @@ def approve_verification(request, pk):
         user.is_document_verified = True
         user.save(update_fields=["is_document_verified"])
 
-    messages.success(
-        request,
-        f"{user.username} verified — owner tools unlocked.",
+    messages.success(request, f"{user.username} verified — owner tools unlocked.")
+    return redirect(
+        request.POST.get("next")
+        or reverse("administration:pending_verifications")
     )
-    return redirect(request.POST.get("next") or reverse("administration:pending_verifications"))
 
 
 @admin_required
@@ -183,7 +184,10 @@ def reject_verification(request, pk):
         user.save(update_fields=["is_document_verified"])
 
     messages.warning(request, f"{user.username}'s verification rejected.")
-    return redirect(request.POST.get("next") or reverse("administration:pending_verifications"))
+    return redirect(
+        request.POST.get("next")
+        or reverse("administration:pending_verifications")
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -193,7 +197,9 @@ def reject_verification(request, pk):
 @admin_required
 def pending_properties(request):
     qs = (
-        Property.objects.filter(moderation_status=Property.ModerationStatus.PENDING)
+        Property.objects.filter(
+            moderation_status=Property.ModerationStatus.PENDING
+        )
         .select_related("owner")
         .prefetch_related("images")
         .order_by("-created_at")
@@ -201,7 +207,7 @@ def pending_properties(request):
     page = _paginate(request, qs)
     return render(
         request,
-        "administration/pending_properties.html",
+        "administration/properties/pending_properties.html",
         {"page_obj": page, "properties": page.object_list},
     )
 
@@ -213,6 +219,7 @@ def all_properties(request):
         .prefetch_related("images")
         .order_by("-created_at")
     )
+
     status_filter = request.GET.get("status", "")
     if status_filter in {
         Property.ModerationStatus.PENDING,
@@ -234,7 +241,7 @@ def all_properties(request):
     page = _paginate(request, qs)
     return render(
         request,
-        "administration/all_properties.html",
+        "administration/properties/all_properties.html",
         {
             "page_obj": page,
             "properties": page.object_list,
@@ -252,7 +259,7 @@ def property_detail(request, pk):
     )
     return render(
         request,
-        "administration/property_detail.html",
+        "administration/properties/property_detail.html",
         {"property": prop},
     )
 
@@ -264,7 +271,10 @@ def approve_property(request, pk):
     prop.moderation_status = Property.ModerationStatus.APPROVED
     prop.save(update_fields=["moderation_status", "updated_at"])
     messages.success(request, f"'{prop.title}' approved and public.")
-    return redirect(request.POST.get("next") or reverse("administration:pending_properties"))
+    return redirect(
+        request.POST.get("next")
+        or reverse("administration:pending_properties")
+    )
 
 
 @admin_required
@@ -274,7 +284,10 @@ def reject_property(request, pk):
     prop.moderation_status = Property.ModerationStatus.REJECTED
     prop.save(update_fields=["moderation_status", "updated_at"])
     messages.warning(request, f"'{prop.title}' rejected.")
-    return redirect(request.POST.get("next") or reverse("administration:pending_properties"))
+    return redirect(
+        request.POST.get("next")
+        or reverse("administration:pending_properties")
+    )
 
 
 @admin_required
@@ -287,7 +300,9 @@ def toggle_featured(request, pk):
         request,
         f"'{prop.title}' is now {'featured' if prop.is_featured else 'not featured'}.",
     )
-    return redirect(request.POST.get("next") or reverse("administration:all_properties"))
+    return redirect(
+        request.POST.get("next") or reverse("administration:all_properties")
+    )
 
 
 @admin_required
@@ -301,12 +316,13 @@ def delete_property(request, pk):
 
 
 # ---------------------------------------------------------------------------
-# Users
+# People — users
 # ---------------------------------------------------------------------------
 
 @admin_required
 def users_list(request):
     qs = User.objects.all().order_by("-date_joined")
+
     role_filter = request.GET.get("role", "")
     if role_filter in {User.Role.OWNER, User.Role.CUSTOMER, User.Role.ADMIN}:
         qs = qs.filter(role=role_filter)
@@ -322,7 +338,7 @@ def users_list(request):
     page = _paginate(request, qs, per_page=25)
     return render(
         request,
-        "administration/users_list.html",
+        "administration/people/users_list.html",
         {
             "page_obj": page,
             "users": page.object_list,
@@ -340,7 +356,7 @@ def user_detail(request, pk):
     inquiries = Inquiry.objects.filter(customer=user_obj).order_by("-created_at")[:10]
     return render(
         request,
-        "administration/user_detail.html",
+        "administration/people/user_detail.html",
         {
             "user_obj": user_obj,
             "verification": verification,
@@ -382,7 +398,7 @@ def toggle_document_verified(request, pk):
 
 
 # ---------------------------------------------------------------------------
-# Inquiries
+# People — inquiries
 # ---------------------------------------------------------------------------
 
 @admin_required
@@ -402,7 +418,7 @@ def inquiries_list(request):
     page = _paginate(request, qs)
     return render(
         request,
-        "administration/inquiries_list.html",
+        "administration/people/inquiries_list.html",
         {
             "page_obj": page,
             "inquiries": page.object_list,
@@ -414,12 +430,14 @@ def inquiries_list(request):
 @admin_required
 def inquiry_detail(request, pk):
     inquiry = get_object_or_404(
-        Inquiry.objects.select_related("property", "customer", "property__owner"),
+        Inquiry.objects.select_related(
+            "property", "customer", "property__owner"
+        ),
         pk=pk,
     )
     return render(
         request,
-        "administration/inquiry_detail.html",
+        "administration/people/inquiry_detail.html",
         {"inquiry": inquiry},
     )
 
@@ -436,12 +454,14 @@ def set_inquiry_status(request, pk):
     }:
         inquiry.status = new_status
         inquiry.save(update_fields=["status"])
-        messages.success(request, f"Inquiry marked as {inquiry.get_status_display()}.")
+        messages.success(
+            request, f"Inquiry marked as {inquiry.get_status_display()}."
+        )
     return redirect(reverse("administration:inquiry_detail", args=[pk]))
 
 
 # ---------------------------------------------------------------------------
-# Payments
+# Finance — payments
 # ---------------------------------------------------------------------------
 
 @admin_required
@@ -450,6 +470,7 @@ def payments_list(request):
         MpesaTransaction.objects.select_related("user", "plan", "property")
         .order_by("-created_at")
     )
+
     status_filter = request.GET.get("status", "")
     if status_filter in {
         MpesaTransaction.Status.PENDING,
@@ -468,9 +489,10 @@ def payments_list(request):
 
     page = _paginate(request, qs)
     totals = qs.aggregate(total=Sum("amount_kes"))["total"] or 0
+
     return render(
         request,
-        "administration/payments_list.html",
+        "administration/finance/payments_list.html",
         {
             "page_obj": page,
             "transactions": page.object_list,
@@ -489,49 +511,57 @@ def payment_detail(request, pk):
     )
     return render(
         request,
-        "administration/payment_detail.html",
+        "administration/finance/payment_detail.html",
         {"transaction": tx},
     )
 
 
 # ---------------------------------------------------------------------------
-# Subscriptions
+# Finance — subscription plans
 # ---------------------------------------------------------------------------
 
-class SubscriptionPlanForm(forms.ModelForm):
-    class Meta:
-        model = SubscriptionPlan
-        fields = "__all__"
+def _plan_form_class():
+    """Build a ModelForm for SubscriptionPlan using whatever fields exist."""
+    class PlanForm(forms.ModelForm):
+        class Meta:
+            model = SubscriptionPlan
+            fields = "__all__"
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget.attrs.setdefault("class", "form-control")
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            for field in self.fields.values():
+                field.widget.attrs.setdefault("class", "form-control")
+
+    return PlanForm
 
 
 @admin_required
 def plans_list(request):
-    plans = SubscriptionPlan.objects.order_by("price_kes" if hasattr(SubscriptionPlan, "price_kes") else "id")
+    qs = SubscriptionPlan.objects.all()
+    if _has_field(SubscriptionPlan, "price_kes"):
+        qs = qs.order_by("price_kes")
+    plans = qs
     return render(
         request,
-        "administration/plans_list.html",
+        "administration/finance/plans_list.html",
         {"plans": plans},
     )
 
 
 @admin_required
 def plan_create(request):
+    PlanForm = _plan_form_class()
     if request.method == "POST":
-        form = SubscriptionPlanForm(request.POST)
+        form = PlanForm(request.POST)
         if form.is_valid():
             form.save()
             messages.success(request, "Subscription plan created.")
             return redirect(reverse("administration:plans_list"))
     else:
-        form = SubscriptionPlanForm()
+        form = PlanForm()
     return render(
         request,
-        "administration/plan_form.html",
+        "administration/finance/plan_form.html",
         {"form": form, "is_edit": False},
     )
 
@@ -539,17 +569,18 @@ def plan_create(request):
 @admin_required
 def plan_edit(request, pk):
     plan = get_object_or_404(SubscriptionPlan, pk=pk)
+    PlanForm = _plan_form_class()
     if request.method == "POST":
-        form = SubscriptionPlanForm(request.POST, instance=plan)
+        form = PlanForm(request.POST, instance=plan)
         if form.is_valid():
             form.save()
             messages.success(request, "Subscription plan updated.")
             return redirect(reverse("administration:plans_list"))
     else:
-        form = SubscriptionPlanForm(instance=plan)
+        form = PlanForm(instance=plan)
     return render(
         request,
-        "administration/plan_form.html",
+        "administration/finance/plan_form.html",
         {"form": form, "is_edit": True, "plan": plan},
     )
 
@@ -565,29 +596,18 @@ def plan_delete(request, pk):
 
 
 # ---------------------------------------------------------------------------
-# Announcements
+# Communications — announcements
 # ---------------------------------------------------------------------------
-
-class AnnouncementForm(forms.ModelForm):
-    class Meta:
-        model = Announcement
-        fields = ["title", "message", "audience_role", "is_active"]
-        widgets = {
-            "message": forms.Textarea(attrs={"rows": 4}),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget.attrs.setdefault("class", "form-control")
-
 
 @admin_required
 def announcements_list(request):
-    announcements = Announcement.objects.select_related("created_by").order_by("-created_at")
+    announcements = (
+        Announcement.objects.select_related("created_by")
+        .order_by("-created_at")
+    )
     return render(
         request,
-        "administration/announcements_list.html",
+        "administration/communications/announcements_list.html",
         {"announcements": announcements},
     )
 
@@ -606,7 +626,7 @@ def announcement_create(request):
         form = AnnouncementForm()
     return render(
         request,
-        "administration/announcement_form.html",
+        "administration/communications/announcement_form.html",
         {"form": form},
     )
 
@@ -632,3 +652,180 @@ def announcement_delete(request, pk):
     ann.delete()
     messages.warning(request, f"'{title}' deleted.")
     return redirect(reverse("administration:announcements_list"))
+
+
+# ---------------------------------------------------------------------------
+# Analytics
+# ---------------------------------------------------------------------------
+
+@admin_required
+def analytics_view(request):
+    now = timezone.now()
+    last_30 = now - timezone.timedelta(days=30)
+
+    completed_tx = MpesaTransaction.objects.filter(
+        status=MpesaTransaction.Status.COMPLETED
+    )
+
+    top_locations = (
+        Property.objects.values("county", "town_area")
+        .annotate(count=Count("id"))
+        .order_by("-count")[:5]
+    )
+
+    top_owners = (
+        User.objects.filter(role=User.Role.OWNER)
+        .annotate(property_count=Count("properties"))
+        .order_by("-property_count")[:5]
+    )
+
+    context = {
+        "total_properties": Property.objects.count(),
+        "approved_properties": Property.objects.filter(
+            moderation_status=Property.ModerationStatus.APPROVED
+        ).count(),
+        "pending_properties": Property.objects.filter(
+            moderation_status=Property.ModerationStatus.PENDING
+        ).count(),
+        "rejected_properties": Property.objects.filter(
+            moderation_status=Property.ModerationStatus.REJECTED
+        ).count(),
+        "featured_properties": Property.objects.filter(is_featured=True).count(),
+
+        "total_users": User.objects.count(),
+        "total_owners": User.objects.filter(role=User.Role.OWNER).count(),
+        "total_customers": User.objects.filter(role=User.Role.CUSTOMER).count(),
+        "verified_owners": User.objects.filter(
+            role=User.Role.OWNER, is_document_verified=True
+        ).count(),
+        "new_users_30d": User.objects.filter(date_joined__gte=last_30).count(),
+
+        "pending_verifications": OwnerVerification.objects.filter(
+            status=OwnerVerification.Status.PENDING
+        ).count(),
+        "verified_verifications": OwnerVerification.objects.filter(
+            status=OwnerVerification.Status.VERIFIED
+        ).count(),
+
+        "total_inquiries": Inquiry.objects.count(),
+        "open_inquiries": Inquiry.objects.exclude(
+            status=Inquiry.Status.CLOSED
+        ).count(),
+
+        "total_revenue": (
+            completed_tx.aggregate(total=Sum("amount_kes"))["total"] or 0
+        ),
+        "revenue_30d": (
+            completed_tx.filter(created_at__gte=last_30)
+            .aggregate(total=Sum("amount_kes"))["total"] or 0
+        ),
+        "subscription_revenue": (
+            completed_tx.filter(
+                payment_type=MpesaTransaction.PaymentType.SUBSCRIPTION
+            ).aggregate(total=Sum("amount_kes"))["total"] or 0
+        ),
+        "deposit_revenue": (
+            completed_tx.filter(
+                payment_type=MpesaTransaction.PaymentType.DEPOSIT
+            ).aggregate(total=Sum("amount_kes"))["total"] or 0
+        ),
+
+        "top_locations": top_locations,
+        "top_owners": top_owners,
+    }
+    return render(request, "administration/analytics.html", context)
+
+
+# ---------------------------------------------------------------------------
+# Notifications (derived from live data)
+# ---------------------------------------------------------------------------
+
+@admin_required
+def notifications_view(request):
+    notifications = []
+
+    for v in (
+        OwnerVerification.objects.filter(
+            status=OwnerVerification.Status.PENDING
+        )
+        .select_related("user")
+        .order_by("submitted_at")
+    ):
+        notifications.append({
+            "kind": "verification",
+            "title": f"{v.user.username} submitted verification documents",
+            "detail": v.property_address,
+            "date": v.submitted_at,
+            "url": reverse("administration:verification_detail", args=[v.pk]),
+            "action": "Review",
+            "priority": "high",
+        })
+
+    for p in (
+        Property.objects.filter(
+            moderation_status=Property.ModerationStatus.PENDING
+        )
+        .select_related("owner")
+        .order_by("-created_at")
+    ):
+        notifications.append({
+            "kind": "property",
+            "title": f"{p.owner.username} listed a new property",
+            "detail": f"{p.title} — {p.town_area}, {p.county}",
+            "date": p.created_at,
+            "url": reverse("administration:property_detail", args=[p.pk]),
+            "action": "Review",
+            "priority": "high",
+        })
+
+    for i in (
+        Inquiry.objects.filter(status=Inquiry.Status.NEW)
+        .select_related("property", "customer")
+        .order_by("-created_at")[:10]
+    ):
+        notifications.append({
+            "kind": "inquiry",
+            "title": f"{i.customer.username} inquired about {i.property.title}",
+            "detail": i.message[:120],
+            "date": i.created_at,
+            "url": reverse("administration:inquiry_detail", args=[i.pk]),
+            "action": "View",
+            "priority": "medium",
+        })
+
+    notifications.sort(key=lambda n: n["date"], reverse=True)
+    unread_count = len([n for n in notifications if n["priority"] == "high"])
+
+    return render(
+        request,
+        "administration/notifications.html",
+        {"notifications": notifications, "unread_count": unread_count},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Profile / Settings
+# ---------------------------------------------------------------------------
+
+@admin_required
+def profile_view(request):
+    return render(request, "administration/profile.html", {"recent_logins": []})
+
+
+@admin_required
+def settings_view(request):
+    if request.method == "POST":
+        form = PlatformSettingsForm(request.POST)
+        if form.is_valid():
+            request.session["platform_settings"] = form.cleaned_data
+            messages.success(request, "Settings saved.")
+            return redirect(reverse("administration:settings"))
+    else:
+        saved = request.session.get("platform_settings")
+        form = PlatformSettingsForm(initial=saved) if saved else PlatformSettingsForm()
+
+    return render(
+        request,
+        "administration/settings.html",
+        {"form": form},
+    )

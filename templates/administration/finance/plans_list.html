@@ -1,0 +1,46 @@
+{% extends "administration/base.html" %}
+{% block title %}Subscription Plans{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+  <div>
+    <h1 class="page-title" style="margin:0;">Subscription Plans</h1>
+    <p class="page-subtitle" style="margin:0;">Plans owners can subscribe to.</p>
+  </div>
+  <a href="{% url 'administration:plan_create' %}" class="btn btn--dark">New Plan</a>
+</div>
+
+{% if plans %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Plan</th>
+            <th class="table__right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for plan in plans %}
+            <tr>
+              <td class="table__title">{{ plan }}</td>
+              <td>
+                <div class="table__actions">
+                  <a href="{% url 'administration:plan_edit' plan.pk %}" class="btn btn--outline btn--sm">Edit</a>
+                  <form method="post" action="{% url 'administration:plan_delete' plan.pk %}"
+                        data-confirm="Delete this plan?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state">No subscription plans yet.</div>
+{% endif %}
+{% endblock %}

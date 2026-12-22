@@ -1,0 +1,36 @@
+{% extends "administration/base.html" %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Notifications</h1>
+    <p class="page-subtitle">Actionable items that need your attention.</p>
+  </div>
+  <span class="badge {% if unread_count %}badge--warning{% endif %}">
+    {{ unread_count }} high priority
+  </span>
+</div>
+
+{% if notifications %}
+  <div class="card">
+    <ul class="notification-list">
+      {% for n in notifications %}
+        <li class="notification-item">
+          <span class="notification-item__dot notification-item__dot--{{ n.priority }}"></span>
+          <div class="notification-item__body">
+            <div class="notification-item__title">{{ n.title }}</div>
+            <div class="notification-item__detail">{{ n.detail }}</div>
+            <div class="notification-item__meta">
+              {{ n.kind|capfirst }} &middot; {{ n.date|date:"Y-m-d H:i" }}
+            </div>
+          </div>
+          <a href="{{ n.url }}" class="btn btn--outline btn--sm">{{ n.action }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+{% else %}
+  <div class="empty-state">You're all caught up — no notifications.</div>
+{% endif %}
+{% endblock %}

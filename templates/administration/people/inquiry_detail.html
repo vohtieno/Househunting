@@ -1,0 +1,38 @@
+{% extends "administration/base.html" %}
+{% block title %}Inquiry Detail{% endblock %}
+
+{% block content %}
+<a href="{% url 'administration:inquiries_list' %}" class="back-link">&larr; Back to inquiries</a>
+
+<div class="card" style="margin-top:1rem;">
+  <div class="card__body">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h1 class="page-title" style="margin:0;">Inquiry #{{ inquiry.pk }}</h1>
+      <span class="table__chip table__chip--{{ inquiry.status|lower }}">{{ inquiry.get_status_display }}</span>
+    </div>
+
+    <dl class="detail-grid">
+      <div><dt>Property</dt><dd><a href="{% url 'administration:property_detail' inquiry.property.pk %}" class="doc-card__link">{{ inquiry.property.title }}</a></dd></div>
+      <div><dt>Property Owner</dt><dd>{{ inquiry.property.owner.username }}</dd></div>
+      <div><dt>Customer</dt><dd><a href="{% url 'administration:user_detail' inquiry.customer.pk %}" class="doc-card__link">{{ inquiry.customer.username }}</a></dd></div>
+      <div><dt>Preferred Visit Date</dt><dd>{% if inquiry.preferred_visit_date %}{{ inquiry.preferred_visit_date|date:"Y-m-d" }}{% else %}—{% endif %}</dd></div>
+      <div><dt>Created</dt><dd>{{ inquiry.created_at|date:"Y-m-d H:i" }}</dd></div>
+      <div><dt>Replied At</dt><dd>{% if inquiry.replied_at %}{{ inquiry.replied_at|date:"Y-m-d H:i" }}{% else %}—{% endif %}</dd></div>
+      <div class="span-2"><dt>Message</dt><dd>{{ inquiry.message }}</dd></div>
+      {% if inquiry.owner_reply %}
+        <div class="span-2"><dt>Owner Reply</dt><dd>{{ inquiry.owner_reply }}</dd></div>
+      {% endif %}
+    </dl>
+
+    <form method="post" action="{% url 'administration:set_inquiry_status' inquiry.pk %}" class="action-row">
+      {% csrf_token %}
+      <select name="status" style="max-width:12rem;">
+        <option value="NEW" {% if inquiry.status == "NEW" %}selected{% endif %}>New</option>
+        <option value="CONTACTED" {% if inquiry.status == "CONTACTED" %}selected{% endif %}>Contacted</option>
+        <option value="CLOSED" {% if inquiry.status == "CLOSED" %}selected{% endif %}>Closed</option>
+      </select>
+      <button type="submit" class="btn btn--dark">Update Status</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

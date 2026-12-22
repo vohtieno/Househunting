@@ -1,0 +1,28 @@
+{% extends "administration/base.html" %}
+{% block title %}New Announcement{% endblock %}
+
+{% block content %}
+<a href="{% url 'administration:announcements_list' %}" class="back-link">&larr; Back to announcements</a>
+
+<div class="card" style="margin-top:1rem;max-width:40rem;">
+  <div class="card__body">
+    <h1 class="page-title">New Announcement</h1>
+
+    <form method="post" class="form-stack" style="margin-top:1rem;">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-row">
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <div class="action-row" style="margin-top:0;">
+        <a href="{% url 'administration:announcements_list' %}" class="btn btn--outline">Cancel</a>
+        <button type="submit" class="btn btn--dark">Publish</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "administration/base.html" %}
+{% block title %}{{ user_obj.username }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'administration:users_list' %}" class="back-link">&larr; Back to users</a>
+
+<div class="detail-columns" style="margin-top:1rem;">
+  <div class="card">
+    <div class="card__body">
+      <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;">
+        <span class="avatar" style="height:3rem;width:3rem;font-size:1rem;">{{ user_obj.username|slice:":1" }}</span>
+        <div>
+          <h1 class="page-title" style="margin:0;">{{ user_obj.username }}</h1>
+          <div class="page-subtitle" style="margin:0;">{{ user_obj.get_role_display }}</div>
+        </div>
+      </div>
+
+      <dl class="detail-grid">
+        <div><dt>Email</dt><dd>{{ user_obj.email }}</dd></div>
+        <div><dt>Phone</dt><dd>{% if user_obj.phone %}{{ user_obj.phone }}{% else %}—{% endif %}</dd></div>
+        <div><dt>Preferred Location</dt><dd>{% if user_obj.preferred_location %}{{ user_obj.preferred_location }}{% else %}—{% endif %}</dd></div>
+        <div><dt>Budget</dt><dd>{% if user_obj.budget %}KES {{ user_obj.budget }}{% else %}—{% endif %}</dd></div>
+        <div><dt>Email Verified</dt><dd>{% if user_obj.email_verified %}Yes{% else %}No{% endif %}</dd></div>
+        <div><dt>Documents Verified</dt><dd>{% if user_obj.is_document_verified %}Yes{% else %}No{% endif %}</dd></div>
+        <div><dt>Active</dt><dd>{% if user_obj.is_active %}Yes{% else %}No{% endif %}</dd></div>
+        <div><dt>Joined</dt><dd>{{ user_obj.date_joined|date:"Y-m-d H:i" }}</dd></div>
+      </dl>
+
+      <div class="action-row">
+        <form method="post" action="{% url 'administration:toggle_user_active' user_obj.pk %}"
+              data-confirm="{% if user_obj.is_active %}Deactivate{% else %}Activate{% endif %} {{ user_obj.username }}?">
+          {% csrf_token %}
+          <button type="submit" class="btn {% if user_obj.is_active %}btn--danger{% else %}btn--success{% endif %}">
+            {% if user_obj.is_active %}Deactivate{% else %}Activate{% endif %}
+          </button>
+        </form>
+        <form method="post" action="{% url 'administration:toggle_document_verified' user_obj.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--outline">
+            {% if user_obj.is_document_verified %}Unverify Documents{% else %}Mark Documents Verified{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card__body">
+        <h2 class="section-title">Owner Verification</h2>
+        {% if verification %}
+          <dl class="detail-grid" style="grid-template-columns:1fr;">
+            <div><dt>Status</dt><dd><span class="table__chip table__chip--{{ verification.status|lower }}">{{ verification.get_status_display }}</span></dd></div>
+            <div><dt>National ID</dt><dd>{{ verification.national_id }}</dd></div>
+            <div><dt>Location</dt><dd>{{ verification.property_address }}</dd></div>
+          </dl>
+          <div class="action-row" style="margin-top:1rem;">
+            <a href="{% url 'administration:verification_detail' verification.pk %}" class="btn btn--outline btn--sm">Open verification</a>
+          </div>
+        {% else %}
+          <div class="table__muted">No verification submitted.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__body">
+        <h2 class="section-title">Recent properties</h2>
+        {% if properties %}
+          <table class="table">
+            <tbody>
+              {% for p in properties %}
+                <tr>
+                  <td><a href="{% url 'administration:property_detail' p.pk %}" class="table__title">{{ p.title }}</a></td>
+                  <td class="table__right"><span class="table__chip table__chip--{{ p.moderation_status|lower }}">{{ p.get_moderation_status_display }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="table__muted">No properties.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

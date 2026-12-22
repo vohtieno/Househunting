@@ -1,0 +1,55 @@
+{% extends "administration/base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<a href="{% url 'administration:profile' %}" class="back-link">&larr; Back to profile</a>
+
+<div class="card" style="margin-top:1rem;max-width:44rem;">
+  <div class="card__body">
+    <h1 class="page-title">Platform Settings</h1>
+    <p class="page-subtitle">Controls that affect all users.</p>
+
+    <form method="post" class="form-stack" style="margin-top:1rem;">
+      {% csrf_token %}
+
+      <div class="form-grid">
+        <div class="form-row">
+          {{ form.site_name.label_tag }}
+          {{ form.site_name }}
+          {{ form.site_name.errors }}
+        </div>
+        <div class="form-row">
+          {{ form.support_email.label_tag }}
+          {{ form.support_email }}
+          {{ form.support_email.errors }}
+        </div>
+        <div class="form-row">
+          {{ form.support_phone.label_tag }}
+          {{ form.support_phone }}
+          {{ form.support_phone.errors }}
+        </div>
+      </div>
+
+      <h2 class="section-title" style="margin-top:1rem;">Toggles</h2>
+
+      <label class="form-row" style="flex-direction:row;align-items:center;gap:0.5rem;">
+        {{ form.allow_new_registrations }} {{ form.allow_new_registrations.label }}
+      </label>
+      <label class="form-row" style="flex-direction:row;align-items:center;gap:0.5rem;">
+        {{ form.require_owner_verification }} {{ form.require_owner_verification.label }}
+      </label>
+      <label class="form-row" style="flex-direction:row;align-items:center;gap:0.5rem;">
+        {{ form.require_property_moderation }} {{ form.require_property_moderation.label }}
+      </label>
+      <label class="form-row" style="flex-direction:row;align-items:center;gap:0.5rem;">
+        {{ form.maintenance_mode }} {{ form.maintenance_mode.label }}
+      </label>
+
+      <div class="action-row" style="margin-top:0;">
+        <a href="{% url 'administration:profile' %}" class="btn btn--outline">Cancel</a>
+        <button type="submit" class="btn btn--dark">Save Settings</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

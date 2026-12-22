@@ -3,7 +3,7 @@
 
 {% block content %}
 <h1 class="page-title">Administration</h1>
-<p class="page-subtitle">Review owner verifications and moderate property listings.</p>
+<p class="page-subtitle">Everything at a glance.</p>
 
 <div class="stat-grid">
   <a href="{% url 'administration:pending_verifications' %}" class="stat stat--link">
@@ -14,13 +14,78 @@
     <div class="stat__label">Pending Properties</div>
     <div class="stat__value stat__value--amber">{{ pending_properties_count }}</div>
   </a>
-  <div class="stat">
+  <a href="{% url 'administration:all_properties' %}?status=APPROVED" class="stat stat--link">
     <div class="stat__label">Approved Properties</div>
     <div class="stat__value stat__value--emerald">{{ approved_properties_count }}</div>
+  </a>
+  <a href="{% url 'administration:users_list' %}?role=OWNER" class="stat stat--link">
+    <div class="stat__label">Owners</div>
+    <div class="stat__value">{{ total_owners_count }}</div>
+  </a>
+  <a href="{% url 'administration:users_list' %}?role=CUSTOMER" class="stat stat--link">
+    <div class="stat__label">Customers</div>
+    <div class="stat__value">{{ total_customers_count }}</div>
+  </a>
+  <a href="{% url 'administration:inquiries_list' %}" class="stat stat--link">
+    <div class="stat__label">Open Inquiries</div>
+    <div class="stat__value">{{ open_inquiries_count }}</div>
+  </a>
+  <a href="{% url 'administration:payments_list' %}?status=COMPLETED" class="stat stat--link">
+    <div class="stat__label">Completed Payments (KES)</div>
+    <div class="stat__value stat__value--emerald">{{ successful_payments_sum|floatformat:0 }}</div>
+  </a>
+  <a href="{% url 'administration:plans_list' %}" class="stat stat--link">
+    <div class="stat__label">Subscription Plans</div>
+    <div class="stat__value">{{ active_plans_count }}</div>
+  </a>
+</div>
+
+<div class="detail-columns">
+  <div class="card">
+    <div class="card__body">
+      <h2 class="section-title">Recent verifications</h2>
+      {% if recent_verifications %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Owner</th><th>Status</th><th>Submitted</th></tr></thead>
+            <tbody>
+              {% for v in recent_verifications %}
+                <tr>
+                  <td><a href="{% url 'administration:verification_detail' v.pk %}" class="table__title">{{ v.user.username }}</a></td>
+                  <td><span class="table__chip table__chip--{{ v.status|lower }}">{{ v.get_status_display }}</span></td>
+                  <td>{{ v.submitted_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">No verifications yet.</div>
+      {% endif %}
+    </div>
   </div>
-  <div class="stat">
-    <div class="stat__label">Owners / Customers</div>
-    <div class="stat__value">{{ total_owners_count }} / {{ total_customers_count }}</div>
+
+  <div class="card">
+    <div class="card__body">
+      <h2 class="section-title">Recent properties</h2>
+      {% if recent_properties %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Title</th><th>Owner</th></tr></thead>
+            <tbody>
+              {% for p in recent_properties %}
+                <tr>
+                  <td><a href="{% url 'administration:property_detail' p.pk %}" class="table__title">{{ p.title }}</a></td>
+                  <td>{{ p.owner.username }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">No properties yet.</div>
+      {% endif %}
+    </div>
   </div>
 </div>
 {% endblock %}

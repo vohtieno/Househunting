@@ -5,13 +5,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Administration{% endblock %} | Househunting</title>
-  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+
+  <link rel="stylesheet" href="{% static 'css/admin/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin/sidebar.css' %}">
+  {% block extra_css %}{% endblock %}
 </head>
 <body>
+  <!-- ============================== HEADER ============================== -->
   <header class="admin-header">
-    <div class="admin-brand">
-      <button type="button" id="admin-sidebar-toggle" class="btn btn--outline btn--sm" aria-label="Toggle menu">☰</button>
-      <a href="{% url 'administration:dashboard' %}" class="admin-brand__wrap" style="display:flex;align-items:center;gap:0.625rem;">
+    <div class="admin-header__left">
+      <a href="{% url 'administration:dashboard' %}" class="admin-brand">
         <span class="admin-brand__badge">AD</span>
         <span class="admin-brand__text">
           <span class="admin-brand__title">Househunting</span>
@@ -20,45 +23,231 @@
       </a>
     </div>
 
-    <form method="post" action="{% url 'accounts:logout' %}">
-      {% csrf_token %}
-      <button type="submit" class="btn btn--outline">Log out</button>
-    </form>
+    <div class="admin-header__right">
+      <a href="{% url 'administration:profile' %}"
+         class="admin-header__user {% if request.resolver_match.url_name == 'profile' %}is-active{% endif %}"
+         title="Profile">
+        <span class="admin-header__user-avatar">{{ request.user.username|slice:":1" }}</span>
+        <span class="admin-header__user-name">{{ request.user.username }}</span>
+      </a>
+    </div>
   </header>
 
   <div class="admin-shell">
     <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop"></div>
 
-    <aside id="admin-sidebar" class="admin-sidebar">
-      <nav class="admin-sidebar__nav" aria-label="Administration navigation">
-        <a href="{% url 'administration:dashboard' %}"
-           class="admin-sidebar__link {% if request.resolver_match.url_name == 'dashboard' %}admin-sidebar__link--active{% endif %}">
-          Overview
+    <button type="button" id="admin-sidebar-open" class="admin-drawer-open" aria-label="Open navigation">
+      <span></span><span></span><span></span>
+    </button>
+
+    <!-- ============================== SIDEBAR ============================== -->
+    <aside id="admin-sidebar" class="admin-sidebar" aria-label="Administration navigation">
+      <div class="admin-sidebar__head">
+        <span class="admin-sidebar__title">Menu</span>
+        <button type="button" id="admin-sidebar-close" class="admin-drawer-close" aria-label="Close navigation">&times;</button>
+      </div>
+
+      <div class="admin-sidebar__scroll">
+        <nav class="admin-sidebar__nav">
+
+          <!-- Overview -->
+          <a href="{% url 'administration:dashboard' %}"
+             class="admin-sidebar__link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 12l9-9 9 9M5 10v10h14V10" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Overview</span>
+          </a>
+
+          <!-- Verification -->
+          <div class="nav-group">
+            <button type="button" class="nav-group__toggle" aria-expanded="false">
+              <span class="nav-group__label">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M9 12l2 2 4-4M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4z" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Verification</span>
+              </span>
+              <svg class="nav-group__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="nav-group__list">
+              <a href="{% url 'administration:pending_verifications' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'pending_verifications' or request.resolver_match.url_name == 'verification_detail' %}is-active{% endif %}">
+                Pending Verifications
+              </a>
+              <a href="{% url 'administration:all_verifications' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'all_verifications' %}is-active{% endif %}">
+                All Verifications
+              </a>
+            </div>
+          </div>
+
+          <!-- Listings -->
+          <div class="nav-group">
+            <button type="button" class="nav-group__toggle" aria-expanded="false">
+              <span class="nav-group__label">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1V10z" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Listings</span>
+              </span>
+              <svg class="nav-group__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="nav-group__list">
+              <a href="{% url 'administration:pending_properties' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'pending_properties' %}is-active{% endif %}">
+                Pending Properties
+              </a>
+              <a href="{% url 'administration:all_properties' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'all_properties' or request.resolver_match.url_name == 'property_detail' %}is-active{% endif %}">
+                All Properties
+              </a>
+            </div>
+          </div>
+
+          <!-- People -->
+          <div class="nav-group">
+            <button type="button" class="nav-group__toggle" aria-expanded="false">
+              <span class="nav-group__label">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>People</span>
+              </span>
+              <svg class="nav-group__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="nav-group__list">
+              <a href="{% url 'administration:users_list' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'users_list' or request.resolver_match.url_name == 'user_detail' %}is-active{% endif %}">
+                Users
+              </a>
+              <a href="{% url 'administration:inquiries_list' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'inquiries_list' or request.resolver_match.url_name == 'inquiry_detail' %}is-active{% endif %}">
+                Inquiries
+              </a>
+            </div>
+          </div>
+
+          <!-- Finance -->
+          <div class="nav-group">
+            <button type="button" class="nav-group__toggle" aria-expanded="false">
+              <span class="nav-group__label">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Finance</span>
+              </span>
+              <svg class="nav-group__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="nav-group__list">
+              <a href="{% url 'administration:payments_list' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'payments_list' or request.resolver_match.url_name == 'payment_detail' %}is-active{% endif %}">
+                Payments
+              </a>
+              <a href="{% url 'administration:plans_list' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'plans_list' or request.resolver_match.url_name == 'plan_create' or request.resolver_match.url_name == 'plan_edit' %}is-active{% endif %}">
+                Subscription Plans
+              </a>
+            </div>
+          </div>
+
+          <!-- Communications -->
+          <div class="nav-group">
+            <button type="button" class="nav-group__toggle" aria-expanded="false">
+              <span class="nav-group__label">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M4 4h16v12H7l-3 3V4z" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Communications</span>
+              </span>
+              <svg class="nav-group__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="nav-group__list">
+              <a href="{% url 'administration:announcements_list' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'announcements_list' or request.resolver_match.url_name == 'announcement_create' %}is-active{% endif %}">
+                Announcements
+              </a>
+            </div>
+          </div>
+
+          <!-- Insights -->
+          <div class="nav-group">
+            <button type="button" class="nav-group__toggle" aria-expanded="false">
+              <span class="nav-group__label">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M3 3v18h18M7 15l4-4 3 3 5-6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Insights</span>
+              </span>
+              <svg class="nav-group__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="nav-group__list">
+              <a href="{% url 'administration:analytics' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'analytics' %}is-active{% endif %}">
+                Analytics
+              </a>
+              <a href="{% url 'administration:notifications' %}"
+                 class="admin-sidebar__sublink {% if request.resolver_match.url_name == 'notifications' %}is-active{% endif %}">
+                Notifications
+              </a>
+            </div>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Sidebar footer: Settings + Log out -->
+      <div class="admin-sidebar__footer">
+        <a href="{% url 'administration:settings' %}"
+           class="admin-sidebar__link admin-sidebar__link--footer {% if request.resolver_match.url_name == 'settings' %}is-active{% endif %}">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008.6 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Settings</span>
         </a>
-        <a href="{% url 'administration:pending_verifications' %}"
-           class="admin-sidebar__link {% if 'verification' in request.resolver_match.url_name %}admin-sidebar__link--active{% endif %}">
-          Owner Verifications
-        </a>
-        <a href="{% url 'administration:pending_properties' %}"
-           class="admin-sidebar__link {% if 'propert' in request.resolver_match.url_name %}admin-sidebar__link--active{% endif %}">
-          Property Moderation
-        </a>
-      </nav>
+
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--outline admin-sidebar__logout">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Log out</span>
+          </button>
+        </form>
+      </div>
     </aside>
 
+    <!-- ============================== MAIN ============================== -->
     <main class="admin-main">
-      {% if messages %}
-        <div class="messages">
-          {% for message in messages %}
-            <div class="message message--{{ message.tags|default:'info' }}">{{ message }}</div>
-          {% endfor %}
-        </div>
-      {% endif %}
+      <div class="admin-container">
+        {% if messages %}
+          <div class="messages">
+            {% for message in messages %}
+              <div class="message message--{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
 
-      {% block content %}{% endblock %}
+        {% block content %}{% endblock %}
+      </div>
     </main>
   </div>
 
-  <script src="{% static 'js/admin.js' %}"></script>
+  <script src="{% static 'js/admin/sidebar.js' %}"></script>
+  <script src="{% static 'js/admin/messages.js' %}"></script>
+  {% block extra_js %}{% endblock %}
 </body>
 </html>

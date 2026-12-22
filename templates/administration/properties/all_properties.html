@@ -1,0 +1,78 @@
+{% extends "administration/base.html" %}
+{% block title %}All Properties{% endblock %}
+
+{% block content %}
+<h1 class="page-title">All Properties</h1>
+<p class="page-subtitle">Search, filter and moderate every listing.</p>
+
+<form method="get" class="filter-bar">
+  <div class="form-row">
+    <label for="q">Search</label>
+    <input id="q" type="text" name="q" value="{{ search }}" placeholder="Title, area, owner…">
+  </div>
+  <div class="form-row">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <option value="PENDING" {% if status_filter == "PENDING" %}selected{% endif %}>Pending</option>
+      <option value="APPROVED" {% if status_filter == "APPROVED" %}selected{% endif %}>Approved</option>
+      <option value="REJECTED" {% if status_filter == "REJECTED" %}selected{% endif %}>Rejected</option>
+      <option value="FLAGGED" {% if status_filter == "FLAGGED" %}selected{% endif %}>Flagged</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn--dark">Filter</button>
+  <a href="{% url 'administration:all_properties' %}" class="btn btn--outline">Reset</a>
+</form>
+
+{% if properties %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Owner</th>
+            <th>Location</th>
+            <th>Rent</th>
+            <th>Status</th>
+            <th>Featured</th>
+            <th class="table__right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in properties %}
+            <tr>
+              <td><a href="{% url 'administration:property_detail' p.pk %}" class="table__title">{{ p.title }}</a></td>
+              <td>{{ p.owner.username }}</td>
+              <td>{{ p.town_area }}, {{ p.county }}</td>
+              <td>{{ p.rent_kes }}</td>
+              <td><span class="table__chip table__chip--{{ p.moderation_status|lower }}">{{ p.get_moderation_status_display }}</span></td>
+              <td>{% if p.is_featured %}<span class="badge badge--success">Featured</span>{% else %}<span class="table__muted">—</span>{% endif %}</td>
+              <td>
+                <div class="table__actions">
+                  <a href="{% url 'administration:property_detail' p.pk %}" class="btn btn--outline btn--sm">Review</a>
+                  <form method="post" action="{% url 'administration:toggle_featured' p.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn--outline btn--sm">{% if p.is_featured %}Unfeature{% else %}Feature{% endif %}</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&status={{ status_filter }}&q={{ search }}">Previous</a>{% endif %}
+      <span class="pagination__info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&status={{ status_filter }}&q={{ search }}">Next</a>{% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="empty-state">No properties match this filter.</div>
+{% endif %}
+{% endblock %}

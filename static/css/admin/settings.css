@@ -1,0 +1,12 @@
+/* ============================================================
+   Platform settings
+   ============================================================ */
+
+.settings-toggle {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.8125rem; color: var(--slate-700); cursor: pointer;
+}
+.settings-toggle input[type="checkbox"] {
+  width: 1rem; height: 1rem;
+  accent-color: var(--slate-900);
+}

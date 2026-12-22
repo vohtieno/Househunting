@@ -1,0 +1,104 @@
+{% extends "administration/base.html" %}
+{% block title %}Analytics{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Analytics</h1>
+    <p class="page-subtitle">Live metrics across the whole platform.</p>
+  </div>
+</div>
+
+<!-- Revenue row -->
+<div class="stat-grid">
+  <div class="stat">
+    <div class="stat__label">Total Revenue (KES)</div>
+    <div class="stat__value stat__value--emerald">{{ total_revenue|floatformat:0 }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat__label">Last 30 Days (KES)</div>
+    <div class="stat__value stat__value--emerald">{{ revenue_30d|floatformat:0 }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat__label">Subscription Revenue</div>
+    <div class="stat__value">{{ subscription_revenue|floatformat:0 }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat__label">Deposit Revenue</div>
+    <div class="stat__value">{{ deposit_revenue|floatformat:0 }}</div>
+  </div>
+</div>
+
+<!-- Properties row -->
+<div class="card" style="margin-bottom:1rem;">
+  <div class="card__body">
+    <h2 class="section-title">Properties</h2>
+    <div class="stat-grid" style="margin-bottom:0;">
+      <div class="stat"><div class="stat__label">Total</div><div class="stat__value">{{ total_properties }}</div></div>
+      <div class="stat"><div class="stat__label">Approved</div><div class="stat__value stat__value--emerald">{{ approved_properties }}</div></div>
+      <div class="stat"><div class="stat__label">Pending</div><div class="stat__value stat__value--amber">{{ pending_properties }}</div></div>
+      <div class="stat"><div class="stat__label">Rejected</div><div class="stat__value">{{ rejected_properties }}</div></div>
+      <div class="stat"><div class="stat__label">Featured</div><div class="stat__value">{{ featured_properties }}</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Users row -->
+<div class="card" style="margin-bottom:1rem;">
+  <div class="card__body">
+    <h2 class="section-title">Users</h2>
+    <div class="stat-grid" style="margin-bottom:0;">
+      <div class="stat"><div class="stat__label">Total</div><div class="stat__value">{{ total_users }}</div></div>
+      <div class="stat"><div class="stat__label">Owners</div><div class="stat__value">{{ total_owners }}</div></div>
+      <div class="stat"><div class="stat__label">Customers</div><div class="stat__value">{{ total_customers }}</div></div>
+      <div class="stat"><div class="stat__label">Verified Owners</div><div class="stat__value stat__value--emerald">{{ verified_owners }}</div></div>
+      <div class="stat"><div class="stat__label">New in 30d</div><div class="stat__value">{{ new_users_30d }}</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Operations row -->
+<div class="detail-columns">
+  <div class="card">
+    <div class="card__body">
+      <h2 class="section-title">Top locations</h2>
+      {% if top_locations %}
+        <table class="table table--compact">
+          <thead><tr><th>Location</th><th class="table__right">Properties</th></tr></thead>
+          <tbody>
+            {% for row in top_locations %}
+              <tr>
+                <td class="table__title">{{ row.town_area }}, {{ row.county }}</td>
+                <td class="table__right">{{ row.count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">No properties yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card__body">
+      <h2 class="section-title">Top owners</h2>
+      {% if top_owners %}
+        <table class="table table--compact">
+          <thead><tr><th>Owner</th><th class="table__right">Properties</th></tr></thead>
+          <tbody>
+            {% for owner in top_owners %}
+              <tr>
+                <td><a href="{% url 'administration:user_detail' owner.pk %}" class="table__title">{{ owner.username }}</a></td>
+                <td class="table__right">{{ owner.property_count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">No owners yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

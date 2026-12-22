@@ -1,0 +1,17 @@
+/* ============================================================
+   Payments & subscription plans
+   ============================================================ */
+
+.totals-banner {
+  background: var(--slate-900); color: #fff;
+  border-radius: var(--radius); padding: 0.75rem 1rem;
+  font-size: 0.75rem; margin-bottom: 1rem;
+  display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.totals-banner__amount { font-size: 1.125rem; font-weight: 700; }
+
+.plan-card {
+  border: 1px solid var(--slate-200); border-radius: var(--radius);
+  padding: 1rem; background: #fff;
+}

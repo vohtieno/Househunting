@@ -1,0 +1,31 @@
+{% extends "administration/base.html" %}
+{% block title %}Payment Detail{% endblock %}
+
+{% block content %}
+<a href="{% url 'administration:payments_list' %}" class="back-link">&larr; Back to payments</a>
+
+<div class="card" style="margin-top:1rem;">
+  <div class="card__body">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h1 class="page-title" style="margin:0;">Transaction #{{ transaction.pk }}</h1>
+      <span class="table__chip table__chip--{{ transaction.status|lower }}">{{ transaction.get_status_display }}</span>
+    </div>
+
+    <dl class="detail-grid">
+      <div><dt>User</dt><dd><a href="{% url 'administration:user_detail' transaction.user.pk %}" class="doc-card__link">{{ transaction.user.username }}</a></dd></div>
+      <div><dt>Type</dt><dd>{{ transaction.get_payment_type_display }}</dd></div>
+      <div><dt>Amount</dt><dd>KES {{ transaction.amount_kes }}</dd></div>
+      <div><dt>Phone Number</dt><dd>{{ transaction.phone_number }}</dd></div>
+      {% if transaction.plan %}<div><dt>Plan</dt><dd>{{ transaction.plan }}</dd></div>{% endif %}
+      {% if transaction.property %}<div><dt>Property</dt><dd><a href="{% url 'administration:property_detail' transaction.property.pk %}" class="doc-card__link">{{ transaction.property.title }}</a></dd></div>{% endif %}
+      <div><dt>Merchant Request ID</dt><dd class="mono">{{ transaction.merchant_request_id|default:"—" }}</dd></div>
+      <div><dt>Checkout Request ID</dt><dd class="mono">{{ transaction.checkout_request_id|default:"—" }}</dd></div>
+      <div><dt>M-Pesa Receipt</dt><dd class="mono">{{ transaction.mpesa_receipt_number|default:"—" }}</dd></div>
+      <div><dt>Result Code</dt><dd>{{ transaction.result_code|default:"—" }}</dd></div>
+      <div class="span-2"><dt>Result Description</dt><dd>{{ transaction.result_desc|default:"—" }}</dd></div>
+      <div><dt>Created</dt><dd>{{ transaction.created_at|date:"Y-m-d H:i" }}</dd></div>
+      <div><dt>Updated</dt><dd>{{ transaction.updated_at|date:"Y-m-d H:i" }}</dd></div>
+    </dl>
+  </div>
+</div>
+{% endblock %}

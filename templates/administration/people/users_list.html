@@ -1,0 +1,77 @@
+{% extends "administration/base.html" %}
+{% block title %}Users{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Users</h1>
+<p class="page-subtitle">Owners, customers and administrators.</p>
+
+<form method="get" class="filter-bar">
+  <div class="form-row">
+    <label for="q">Search</label>
+    <input id="q" type="text" name="q" value="{{ search }}" placeholder="Username, email, phone…">
+  </div>
+  <div class="form-row">
+    <label for="role">Role</label>
+    <select id="role" name="role">
+      <option value="">All</option>
+      <option value="OWNER" {% if role_filter == "OWNER" %}selected{% endif %}>House Owner</option>
+      <option value="CUSTOMER" {% if role_filter == "CUSTOMER" %}selected{% endif %}>Customer</option>
+      <option value="ADMIN" {% if role_filter == "ADMIN" %}selected{% endif %}>Admin</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn--dark">Filter</button>
+  <a href="{% url 'administration:users_list' %}" class="btn btn--outline">Reset</a>
+</form>
+
+{% if users %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Verified</th>
+            <th>Active</th>
+            <th>Joined</th>
+            <th class="table__right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                  <span class="avatar">{{ u.username|slice:":1" }}</span>
+                  <a href="{% url 'administration:user_detail' u.pk %}" class="table__title">{{ u.username }}</a>
+                </div>
+              </td>
+              <td>{{ u.email }}</td>
+              <td>{{ u.get_role_display }}</td>
+              <td>{% if u.is_document_verified %}<span class="badge badge--success">Verified</span>{% else %}<span class="table__muted">—</span>{% endif %}</td>
+              <td>{% if u.is_active %}<span class="badge badge--success">Active</span>{% else %}<span class="badge badge--danger">Inactive</span>{% endif %}</td>
+              <td>{{ u.date_joined|date:"Y-m-d" }}</td>
+              <td>
+                <div class="table__actions">
+                  <a href="{% url 'administration:user_detail' u.pk %}" class="btn btn--outline btn--sm">View</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&role={{ role_filter }}&q={{ search }}">Previous</a>{% endif %}
+      <span class="pagination__info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&role={{ role_filter }}&q={{ search }}">Next</a>{% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="empty-state">No users match this filter.</div>
+{% endif %}
+{% endblock %}
