@@ -1,38 +1,64 @@
 /* ============================================================
-   Househunting — Administration: SIDEBAR & DRAWER
-   Canonical navigation. No duplicate links.
+   Househunting — Administration: SIDEBAR
+   Small screens: 4rem icon rail → click to expand drawer.
+   Desktop: 15rem sticky column, hover reveals groups.
    ============================================================ */
 
-/* ---------- Mobile floating open button ---------- */
-
-.admin-drawer-open {
+.admin-sidebar-backdrop {
   position: fixed;
-  top: calc(var(--header-h) + 0.75rem);
-  left: 0.75rem;
-  z-index: 35;
-  display: inline-flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0;
-  border: 1px solid var(--slate-300);
-  border-radius: 0.625rem;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.admin-sidebar-backdrop.is-visible { opacity: 1; pointer-events: auto; }
+
+/* ---------- Sidebar shell — rail by default ---------- */
+
+.admin-sidebar {
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+  bottom: 0;
+  width: 4rem;
   background: #fff;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  border-right: 1px solid var(--slate-200);
+  display: flex;
+  flex-direction: column;
+  z-index: 40;
+  overflow: hidden;
+  box-shadow: 2px 0 8px rgba(15, 23, 42, 0.05);
+  transition: width 0.2s ease, box-shadow 0.2s ease;
   cursor: pointer;
 }
-.admin-drawer-open span {
-  display: block;
-  height: 2px;
-  width: 1.125rem;
-  margin: 0 auto;
-  background: var(--slate-700);
-  border-radius: 2px;
+
+.admin-sidebar.is-open {
+  width: var(--sidebar-w);
+  box-shadow: 4px 0 16px rgba(15, 23, 42, 0.12);
+  cursor: default;
 }
-.admin-drawer-open:hover { background: var(--slate-100); }
-.admin-drawer-open.is-hidden { display: none; }
+
+/* ---------- Head (only when expanded) ---------- */
+
+.admin-sidebar__head {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--slate-200);
+  flex-shrink: 0;
+}
+.admin-sidebar.is-open .admin-sidebar__head { display: flex; }
+
+.admin-sidebar__title {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--slate-400);
+}
 
 .admin-drawer-close {
   display: inline-flex;
@@ -50,67 +76,20 @@
 }
 .admin-drawer-close:hover { background: var(--slate-100); }
 
-/* ---------- Sidebar shell ---------- */
-
-.admin-sidebar {
-  position: fixed;
-  top: var(--header-h);
-  left: 0;
-  bottom: 0;
-  width: var(--sidebar-w);
-  background: #fff;
-  border-right: 1px solid var(--slate-200);
-  display: flex;
-  flex-direction: column;
-  z-index: 40;
-  transform: translateX(-100%);
-  transition: transform 0.2s ease;
-}
-.admin-sidebar.is-open { transform: translateX(0); }
-
-.admin-sidebar-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  z-index: 30;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-.admin-sidebar-backdrop.is-visible { opacity: 1; pointer-events: auto; }
-
-/* ---------- Sidebar head (mobile only) ---------- */
-
-.admin-sidebar__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.75rem 0.75rem 0.5rem;
-  border-bottom: 1px solid var(--slate-200);
-}
-.admin-sidebar__title {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--slate-400);
-}
-
-/* ---------- Sidebar scroll area ---------- */
+/* ---------- Scroll ---------- */
 
 .admin-sidebar__scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 0.75rem 0.75rem 0.5rem;
+  padding: 0.75rem;
 }
-
 .admin-sidebar__nav {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
 }
 
-/* ---------- Top-level links ---------- */
+/* ---------- Links ---------- */
 
 .admin-sidebar__link {
   display: flex;
@@ -136,7 +115,7 @@
 }
 .admin-sidebar__link.is-active svg { color: #fff; }
 
-/* ---------- Collapsible groups ---------- */
+/* ---------- Groups ---------- */
 
 .nav-group { margin-top: 0.125rem; }
 
@@ -179,11 +158,9 @@
 }
 .nav-group.is-open > .nav-group__toggle .nav-group__chevron { transform: rotate(180deg); }
 
-/* Group containing active sublink gets a subtle highlight */
 .nav-group.has-active > .nav-group__toggle { color: var(--slate-900); }
 .nav-group.has-active > .nav-group__toggle .nav-group__label svg { color: var(--slate-900); }
 
-/* Sublink list */
 .nav-group__list {
   display: none;
   flex-direction: column;
@@ -213,7 +190,7 @@
   font-weight: 600;
 }
 
-/* ---------- Sidebar footer (Settings + Log out) ---------- */
+/* ---------- Footer ---------- */
 
 .admin-sidebar__footer {
   flex-shrink: 0;
@@ -263,32 +240,63 @@
   color: #fff;
 }
 
-/* ---------- Desktop behavior ---------- */
+/* ============================================================
+   Small-screen rail behaviour
+   ============================================================ */
+
+.admin-sidebar:not(.is-open) .admin-sidebar__label { display: none; }
+.admin-sidebar:not(.is-open) .nav-group__chevron { display: none; }
+.admin-sidebar:not(.is-open) .nav-group__list { display: none !important; }
+
+.admin-sidebar:not(.is-open) .admin-sidebar__link,
+.admin-sidebar:not(.is-open) .nav-group__toggle,
+.admin-sidebar:not(.is-open) .admin-sidebar__link--footer,
+.admin-sidebar:not(.is-open) .admin-sidebar__logout {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+  gap: 0;
+}
+.admin-sidebar:not(.is-open) .nav-group__label {
+  justify-content: center;
+  width: 100%;
+}
+
+/* ============================================================
+   Desktop — full sticky column
+   ============================================================ */
 
 @media (min-width: 1024px) {
-  .admin-drawer-open,
-  .admin-drawer-close,
-  .admin-sidebar__head,
-  .admin-sidebar-backdrop {
-    display: none;
-  }
-
   .admin-sidebar {
     position: sticky;
     top: var(--header-h);
     height: calc(100vh - var(--header-h));
-    transform: none;
-    flex-shrink: 0;
+    width: var(--sidebar-w);
+    box-shadow: none;
+    overflow-y: auto;
+    cursor: default;
   }
 
-  /* Desktop: hover/focus opens a group; click still works for keyboard users */
+  .admin-sidebar-backdrop { display: none; }
+  .admin-sidebar__head { display: none !important; }
+
+  .admin-sidebar .admin-sidebar__label { display: inline; }
+  .admin-sidebar .nav-group__chevron { display: inline-block; }
+
+  .admin-sidebar .admin-sidebar__link,
+  .admin-sidebar .nav-group__toggle,
+  .admin-sidebar .admin-sidebar__link--footer,
+  .admin-sidebar .admin-sidebar__logout {
+    justify-content: flex-start;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    gap: 0.625rem;
+  }
+  .admin-sidebar .nav-group__label { justify-content: flex-start; width: auto; }
+
   .nav-group:hover > .nav-group__list,
-  .nav-group:focus-within > .nav-group__list {
-    display: flex;
-  }
+  .nav-group:focus-within > .nav-group__list { display: flex; }
   .nav-group:hover > .nav-group__toggle .nav-group__chevron,
-  .nav-group:focus-within > .nav-group__toggle .nav-group__chevron {
-    transform: rotate(180deg);
-  }
+  .nav-group:focus-within > .nav-group__toggle .nav-group__chevron { transform: rotate(180deg); }
   .nav-group__toggle { cursor: default; }
 }

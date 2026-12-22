@@ -11,7 +11,6 @@
   {% block extra_css %}{% endblock %}
 </head>
 <body>
-  <!-- ============================== HEADER ============================== -->
   <header class="admin-header">
     <div class="admin-header__left">
       <a href="{% url 'administration:dashboard' %}" class="admin-brand">
@@ -36,7 +35,6 @@
   <div class="admin-shell">
     <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop"></div>
 
-    <!-- ============================== SIDEBAR ============================== -->
     <aside id="admin-sidebar" class="admin-sidebar" aria-label="Administration navigation">
 
       <div class="admin-sidebar__head">
@@ -221,7 +219,6 @@
       </div>
     </aside>
 
-    <!-- ============================== MAIN ============================== -->
     <main class="admin-main">
       <div class="admin-container">
         {% if messages %}

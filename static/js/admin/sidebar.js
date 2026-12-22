@@ -1,6 +1,5 @@
 /* ============================================================
    Sidebar — icon rail on small screens, expands on click.
-   Desktop: hover reveals nav groups.
    ============================================================ */
 
 (function () {
@@ -13,23 +12,21 @@
 
   if (!sidebar) return;
 
-  /* ---------- Expand / collapse the rail ---------- */
-
   function setOpen(open) {
     sidebar.classList.toggle("is-open", open);
     if (backdrop) backdrop.classList.toggle("is-visible", open);
     document.body.classList.toggle("sidebar-open", open && !DESKTOP.matches);
   }
 
-  /* Clicking anywhere on the collapsed rail expands it */
+  /* Click anywhere on the collapsed rail → expand */
   sidebar.addEventListener("click", function (event) {
-    if (DESKTOP.matches) return;                     // desktop: always expanded
+    if (DESKTOP.matches) return;
     if (sidebar.classList.contains("is-open")) return;
-    if (event.target.closest("a, button")) return;   // don't hijack link/button clicks
+    if (event.target.closest("a, button")) return;
     setOpen(true);
   });
 
-  /* Group toggles: in rail mode → expand rail first; when expanded → accordion */
+  /* Group toggles: expand rail first if collapsed; otherwise accordion */
   sidebar.querySelectorAll(".nav-group__toggle").forEach(function (toggle) {
     toggle.addEventListener("click", function (event) {
       if (DESKTOP.matches) return;
@@ -48,7 +45,6 @@
     });
   });
 
-  /* Close button inside the expanded sidebar */
   if (closeBtn) {
     closeBtn.addEventListener("click", function (event) {
       event.stopPropagation();
@@ -56,17 +52,14 @@
     });
   }
 
-  /* Backdrop click collapses */
   if (backdrop) {
     backdrop.addEventListener("click", function () { setOpen(false); });
   }
 
-  /* Escape collapses */
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") setOpen(false);
   });
 
-  /* Clicking a sublink collapses the rail on mobile after navigation */
   sidebar.querySelectorAll("a").forEach(function (link) {
     link.addEventListener("click", function () {
       if (DESKTOP.matches) return;
@@ -74,14 +67,11 @@
     });
   });
 
-  /* If viewport grows to desktop, drop the is-open state */
-  function onBreakpoint(e) {
-    if (e.matches) setOpen(false);
-  }
+  function onBreakpoint(e) { if (e.matches) setOpen(false); }
   if (DESKTOP.addEventListener) DESKTOP.addEventListener("change", onBreakpoint);
   else if (DESKTOP.addListener) DESKTOP.addListener(onBreakpoint);
 
-  /* Mark groups that contain the active sublink */
+  /* Mark groups containing the active sublink */
   sidebar.querySelectorAll(".nav-group").forEach(function (group) {
     if (group.querySelector(".admin-sidebar__sublink.is-active")) {
       group.classList.add("has-active");
