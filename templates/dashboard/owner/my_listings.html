@@ -1,0 +1,74 @@
+{% extends "dashboard/owner/base.html" %}
+{% block title %}My Listings{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">My Listings</h1>
+    <p class="page-subtitle">All properties you have submitted.</p>
+  </div>
+  <a href="{% url 'properties:add' %}" class="btn btn--dark">Add Property</a>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-row">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <option value="PENDING" {% if status_filter == "PENDING" %}selected{% endif %}>Pending</option>
+      <option value="APPROVED" {% if status_filter == "APPROVED" %}selected{% endif %}>Approved</option>
+      <option value="REJECTED" {% if status_filter == "REJECTED" %}selected{% endif %}>Rejected</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn--dark">Filter</button>
+  <a href="{% url 'dashboard:listings' %}" class="btn btn--outline">Reset</a>
+</form>
+
+{% if properties %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Location</th>
+            <th class="num">Rent (KES)</th>
+            <th>Status</th>
+            <th class="actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in properties %}
+            <tr>
+              <td><a href="{% url 'properties:manage' p.pk %}" class="table__title">{{ p.title }}</a></td>
+              <td>{{ p.town_area }}, {{ p.county }}</td>
+              <td class="num">{{ p.rent_kes|floatformat:0 }}</td>
+              <td><span class="table__chip table__chip--{{ p.moderation_status|lower }}">{{ p.get_moderation_status_display }}</span></td>
+              <td class="actions">
+                <div class="table__actions">
+                  <a href="{% url 'properties:edit' p.pk %}" class="btn btn--outline btn--sm">Edit</a>
+                  <form method="post" action="{% url 'properties:delete' p.pk %}"
+                        data-confirm="Delete '{{ p.title }}'?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&status={{ status_filter }}">Previous</a>{% endif %}
+      <span class="pagination__info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&status={{ status_filter }}">Next</a>{% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="empty-state">You haven't added any properties yet.</div>
+{% endif %}
+{% endblock %}

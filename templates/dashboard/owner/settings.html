@@ -1,0 +1,53 @@
+{% extends "dashboard/owner/base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Account Settings</h1>
+    <p class="page-subtitle">Update your contact details.</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:44rem;">
+  <div class="card__body">
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="id_first_name">First name</label>
+          <input id="id_first_name" type="text" name="first_name" value="{{ owner.first_name }}" class="form-control">
+        </div>
+        <div class="form-row">
+          <label for="id_last_name">Last name</label>
+          <input id="id_last_name" type="text" name="last_name" value="{{ owner.last_name }}" class="form-control">
+        </div>
+        <div class="form-row">
+          <label for="id_phone">Phone</label>
+          <input id="id_phone" type="tel" name="phone" value="{{ owner.phone }}" class="form-control">
+        </div>
+        <div class="form-row">
+          <label for="id_preferred_location">Preferred location</label>
+          <input id="id_preferred_location" type="text" name="preferred_location" value="{{ owner.preferred_location }}" class="form-control">
+        </div>
+        <div class="form-row">
+          <label for="id_budget">Budget (KES)</label>
+          <input id="id_budget" type="number" step="0.01" name="budget" value="{{ owner.budget|default_if_none:'' }}" class="form-control">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>Email</label>
+        <input type="email" value="{{ owner.email }}" class="form-control" disabled>
+        <div class="helptext">Contact support to change your email.</div>
+      </div>
+
+      <div class="action-row" style="margin-top:0;">
+        <a href="{% url 'dashboard:home' %}" class="btn btn--outline">Cancel</a>
+        <button type="submit" class="btn btn--dark">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

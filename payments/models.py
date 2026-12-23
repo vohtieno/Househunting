@@ -40,7 +40,9 @@ class MpesaTransaction(models.Model):
     phone_number = models.CharField(max_length=15)
     amount_kes = models.DecimalField(max_digits=10, decimal_places=2)
     merchant_request_id = models.CharField(max_length=100, blank=True)
-    checkout_request_id = models.CharField(max_length=100, unique=True, blank=True, null=True)
+    checkout_request_id = models.CharField(
+        max_length=100, unique=True, blank=True, null=True
+    )
     mpesa_receipt_number = models.CharField(max_length=50, blank=True)
     result_code = models.CharField(max_length=10, blank=True)
     result_desc = models.CharField(max_length=255, blank=True)

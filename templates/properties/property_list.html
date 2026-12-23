@@ -1,0 +1,42 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Properties | Househunting</title>
+  <link rel="stylesheet" href="{% static 'css/admin/base.css' %}">
+</head>
+<body>
+  <main class="admin-main">
+    <div class="admin-container">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Available Properties</h1>
+          <p class="page-subtitle">Browse approved listings.</p>
+        </div>
+      </div>
+
+      {% if properties %}
+        <div class="card-grid">
+          {% for p in properties %}
+            <div class="card">
+              <div class="card__body">
+                <div class="detail-header">
+                  <h2 class="section-title" style="margin:0;">{{ p.title }}</h2>
+                  {% if p.is_featured %}<span class="badge badge--success">Featured</span>{% endif %}
+                </div>
+                <p class="page-subtitle" style="margin:0 0 0.5rem;">{{ p.town_area }}, {{ p.county }}</p>
+                <p class="page-subtitle" style="margin:0 0 1rem;">KES {{ p.rent_kes|floatformat:0 }}/month</p>
+                <a href="{% url 'properties:detail' p.pk %}" class="btn btn--outline btn--sm">View details</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">No approved properties yet.</div>
+      {% endif %}
+    </div>
+  </main>
+</body>
+</html>

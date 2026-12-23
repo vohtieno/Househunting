@@ -1,0 +1,75 @@
+{% extends "dashboard/owner/base.html" %}
+{% block title %}Inquiries{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Inquiries</h1>
+    <p class="page-subtitle">Messages from customers about your listings.</p>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <div class="form-row">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">All</option>
+      <option value="NEW" {% if status_filter == "NEW" %}selected{% endif %}>New</option>
+      <option value="CONTACTED" {% if status_filter == "CONTACTED" %}selected{% endif %}>Contacted</option>
+      <option value="CLOSED" {% if status_filter == "CLOSED" %}selected{% endif %}>Closed</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn--dark">Filter</button>
+  <a href="{% url 'dashboard:inquiries' %}" class="btn btn--outline">Reset</a>
+</form>
+
+{% if inquiries %}
+  <div class="card">
+    <div class="card__body">
+      {% for i in inquiries %}
+        <div style="padding:1rem 0;{% if not forloop.last %}border-bottom:1px solid var(--slate-100);{% endif %}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.25rem;">
+                <strong>{{ i.customer.username }}</strong>
+                <span class="table__muted">on</span>
+                <a href="{% url 'properties:manage' i.property.pk %}" class="doc-card__link">{{ i.property.title }}</a>
+                <span class="table__chip table__chip--{{ i.status|lower }}">{{ i.get_status_display }}</span>
+              </div>
+              <div class="page-subtitle" style="margin:0 0 0.5rem;">
+                {{ i.created_at|date:"Y-m-d H:i" }}
+                {% if i.preferred_visit_date %} &middot; Preferred visit: {{ i.preferred_visit_date|date:"Y-m-d" }}{% endif %}
+              </div>
+              <p style="margin:0 0 0.75rem;color:var(--slate-700);">{{ i.message }}</p>
+              {% if i.owner_reply %}
+                <div class="inquiry-reply">
+                  <strong>Your reply:</strong> {{ i.owner_reply }}
+                  {% if i.replied_at %}<div class="table__muted" style="margin-top:0.25rem;">Sent {{ i.replied_at|date:"Y-m-d H:i" }}</div>{% endif %}
+                </div>
+              {% endif %}
+            </div>
+            <div style="flex-shrink:0;">
+              <form method="post" action="{% url 'dashboard:inquiry_reply' i.pk %}"
+                    style="display:flex;flex-direction:column;gap:0.5rem;min-width:16rem;">
+                {% csrf_token %}
+                <textarea name="reply" rows="2" placeholder="Write a reply…" required>{{ i.owner_reply }}</textarea>
+                <button type="submit" class="btn btn--dark btn--sm">Send reply</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <div class="pagination">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&status={{ status_filter }}">Previous</a>{% endif %}
+      <span class="pagination__info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&status={{ status_filter }}">Next</a>{% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="empty-state">No inquiries yet.</div>
+{% endif %}
+{% endblock %}

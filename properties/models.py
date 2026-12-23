@@ -4,6 +4,28 @@ from django.db import models
 from django.utils.text import slugify
 
 
+AMENITY_CHOICES = [
+    ("WATER", "Water"),
+    ("ELECTRICITY", "Electricity"),
+    ("WIFI", "WiFi"),
+    ("PARKING", "Parking"),
+    ("SECURITY", "24/7 Security"),
+    ("CCTV", "CCTV"),
+    ("GATED", "Gated Compound"),
+    ("BOREHOLE", "Borehole"),
+    ("SOLAR", "Solar Water Heater"),
+    ("FURNISHED", "Furnished"),
+    ("AIRCON", "Air Conditioning"),
+    ("BALCONY", "Balcony"),
+    ("KITCHEN_CABINETS", "Kitchen Cabinets"),
+    ("WARDROBE", "Built-in Wardrobe"),
+    ("TILED_FLOORS", "Tiled Floors"),
+    ("HOT_SHOWER", "Hot Shower"),
+    ("GARBAGE", "Garbage Collection"),
+    ("PET_FRIENDLY", "Pet Friendly"),
+]
+
+
 class Property(models.Model):
     class PropertyType(models.TextChoices):
         SINGLE_ROOM = "SINGLE_ROOM", "Single Room"
@@ -40,10 +62,18 @@ class Property(models.Model):
     county = models.CharField(max_length=80)
     town_area = models.CharField(max_length=120)
     rent_kes = models.DecimalField(max_digits=12, decimal_places=2)
-    deposit_kes = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    deposit_kes = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
     bedrooms = models.PositiveIntegerField(default=0)
     bathrooms = models.PositiveIntegerField(default=1)
-    amenities = models.CharField(max_length=300, blank=True)
+
+    # Multi-select amenities stored as comma-separated codes
+    amenities = models.TextField(
+        blank=True,
+        help_text="Comma-separated amenity codes chosen from AMENITY_CHOICES",
+    )
+
     availability = models.CharField(
         max_length=20,
         choices=Availability.choices,
@@ -55,6 +85,10 @@ class Property(models.Model):
         default=ModerationStatus.PENDING,
     )
     is_featured = models.BooleanField(default=False)
+    is_locked = models.BooleanField(
+        default=False,
+        help_text="Locked when the owner's subscription is inactive or over quota.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -73,15 +107,20 @@ class Property(models.Model):
             self.slug = slug
         super().save(*args, **kwargs)
 
+    def amenity_codes(self):
+        return [a.strip() for a in (self.amenities or "").split(",") if a.strip()]
+
+    def amenity_labels(self):
+        lookup = dict(AMENITY_CHOICES)
+        return [lookup.get(code, code) for code in self.amenity_codes()]
+
     def __str__(self):
         return f"{self.title} - {self.town_area}, {self.county}"
 
 
 class PropertyImage(models.Model):
     property = models.ForeignKey(
-        Property,
-        on_delete=models.CASCADE,
-        related_name="images",
+        Property, on_delete=models.CASCADE, related_name="images"
     )
     image = models.ImageField(upload_to="properties/%Y/%m/")
     is_primary = models.BooleanField(default=False)
@@ -101,9 +140,7 @@ class SavedProperty(models.Model):
         related_name="saved_properties",
     )
     property = models.ForeignKey(
-        Property,
-        on_delete=models.CASCADE,
-        related_name="saved_by",
+        Property, on_delete=models.CASCADE, related_name="saved_by"
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -117,9 +154,7 @@ class SavedProperty(models.Model):
 
 class Review(models.Model):
     property = models.ForeignKey(
-        Property,
-        on_delete=models.CASCADE,
-        related_name="reviews",
+        Property, on_delete=models.CASCADE, related_name="reviews"
     )
     customer = models.ForeignKey(
         settings.AUTH_USER_MODEL,

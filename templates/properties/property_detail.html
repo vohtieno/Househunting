@@ -1,0 +1,47 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ property.title }} | Househunting</title>
+  <link rel="stylesheet" href="{% static 'css/admin/base.css' %}">
+</head>
+<body>
+  <main class="admin-main">
+    <div class="admin-container">
+      <a href="{% url 'properties:list' %}" class="back-link">&larr; Back to listings</a>
+
+      <div class="card" style="margin-top:1rem;">
+        <div class="card__body">
+          <div class="detail-header">
+            <div>
+              <h1 class="page-title">{{ property.title }}</h1>
+              <p class="page-subtitle" style="margin:0;">{{ property.town_area }}, {{ property.county }}</p>
+            </div>
+            {% if property.is_featured %}<span class="badge badge--success">Featured</span>{% endif %}
+          </div>
+
+          <dl class="detail-grid">
+            <div><dt>Type</dt><dd>{{ property.get_property_type_display }}</dd></div>
+            <div><dt>Rent</dt><dd>KES {{ property.rent_kes|floatformat:0 }}/month</dd></div>
+            <div><dt>Deposit</dt><dd>{% if property.deposit_kes %}KES {{ property.deposit_kes|floatformat:0 }}{% else %}—{% endif %}</dd></div>
+            <div><dt>Bedrooms / Bathrooms</dt><dd>{{ property.bedrooms }} / {{ property.bathrooms }}</dd></div>
+            <div><dt>Availability</dt><dd>{{ property.get_availability_display }}</dd></div>
+            <div class="span-2"><dt>Description</dt><dd>{{ property.description }}</dd></div>
+            <div class="span-2"><dt>Amenities</dt><dd>{% if property.amenities %}{{ property.amenities }}{% else %}—{% endif %}</dd></div>
+          </dl>
+
+          {% if property.images.all %}
+            <div class="gallery" style="margin-top:1.25rem;">
+              {% for img in property.images.all %}
+                <img src="{{ img.image.url }}" alt="{{ property.title }}">
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

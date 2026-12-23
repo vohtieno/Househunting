@@ -1,0 +1,57 @@
+{% extends "dashboard/owner/base.html" %}
+{% block title %}{% if is_edit %}Edit Property{% else %}Add Property{% endif %}{% endblock %}
+
+{% block content %}
+<a href="{% url 'dashboard:listings' %}" class="back-link">&larr; Back to listings</a>
+
+<div class="card" style="margin-top:1rem;">
+  <div class="card__body">
+    <h1 class="page-title">{% if is_edit %}Edit Property{% else %}Add Property{% endif %}</h1>
+
+    <form method="post" enctype="multipart/form-data" class="form-stack" style="margin-top:1rem;">
+      {% csrf_token %}
+
+      {% if form.errors or formset.errors %}
+        <div class="message message--error">Please fix the errors below.</div>
+      {% endif %}
+
+      {% for field in form %}
+        <div class="form-row">
+          {{ field.label_tag }}
+          {{ field }}
+          {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+
+      <div class="form-row">
+        <label>Images</label>
+        {{ formset.management_form }}
+        <div class="form-stack" style="gap:0.5rem;">
+          {% for f in formset %}
+            <div class="doc-card">
+              {{ f.image }}
+              <label style="display:flex;align-items:center;gap:0.375rem;margin-top:0.5rem;font-size:0.75rem;">
+                {{ f.is_primary }} Mark as primary
+              </label>
+              {% if f.DELETE %}
+                <label style="display:flex;align-items:center;gap:0.375rem;margin-top:0.25rem;font-size:0.75rem;color:var(--red-600);">
+                  {{ f.DELETE }} Delete this image
+                </label>
+              {% endif %}
+              {{ f.errors }}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="action-row" style="margin-top:0;">
+        <a href="{% url 'dashboard:listings' %}" class="btn btn--outline">Cancel</a>
+        <button type="submit" class="btn btn--dark">
+          {% if is_edit %}Save &amp; Resubmit{% else %}Submit for Review{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

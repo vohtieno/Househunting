@@ -1,11 +1,44 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
+from django.core.paginator import Paginator
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from accounts.forms import OwnerVerificationForm
 from accounts.models import OwnerVerification, User
+from inquiries.models import Inquiry
+from properties.models import Property
 
+
+def _owner_is_verified(user):
+    verification = OwnerVerification.objects.filter(user=user).first()
+    return bool(
+        user.is_document_verified
+        or (
+            verification
+            and verification.status == OwnerVerification.Status.VERIFIED
+        )
+    )
+
+
+def _owner_guard(request):
+    if request.user.role != User.Role.OWNER:
+        messages.error(request, "Only House Owner accounts can access this.")
+        return redirect(reverse("dashboard:home"))
+    if not _owner_is_verified(request.user):
+        messages.warning(
+            request,
+            "Please complete owner verification before using this feature.",
+        )
+        return redirect(reverse("dashboard:home"))
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Home — verification gate + stats
+# ---------------------------------------------------------------------------
 
 @login_required
 def home_view(request):
@@ -16,13 +49,12 @@ def home_view(request):
 
     if user.role == User.Role.OWNER:
         verification = OwnerVerification.objects.filter(user=user).first()
-        is_verified = bool(
-            user.is_document_verified
-            or (verification and verification.status == OwnerVerification.Status.VERIFIED)
-        )
+        is_verified = _owner_is_verified(user)
 
         if request.method == "POST":
-            form = OwnerVerificationForm(request.POST, request.FILES, instance=verification)
+            form = OwnerVerificationForm(
+                request.POST, request.FILES, instance=verification
+            )
             if form.is_valid():
                 record = form.save(commit=False)
                 record.user = user
@@ -41,21 +73,170 @@ def home_view(request):
         else:
             form = OwnerVerificationForm(instance=verification)
 
-        return render(
-            request,
-            "dashboard/owner_dashboard.html",
-            {
-                "is_verified": is_verified,
-                "verification": verification,
-                "verification_form": form,
-                "properties": [],
-            },
-        )
+        properties = Property.objects.filter(owner=user)
+        context = {
+            "is_verified": is_verified,
+            "verification": verification,
+            "verification_form": form,
+            "properties": list(properties),
+            "properties_count": properties.count(),
+            "approved_count": properties.filter(
+                moderation_status=Property.ModerationStatus.APPROVED
+            ).count(),
+            "pending_count": properties.filter(
+                moderation_status=Property.ModerationStatus.PENDING
+            ).count(),
+            "rejected_count": properties.filter(
+                moderation_status=Property.ModerationStatus.REJECTED
+            ).count(),
+            "inquiries_count": Inquiry.objects.filter(
+                property__owner=user
+            ).count(),
+        }
+        return render(request, "dashboard/owner_dashboard.html", context)
 
     return render(
         request,
         "dashboard/home.html",
+        {"role_label": "Tenant"},
+    )
+
+
+# ---------------------------------------------------------------------------
+# My listings
+# ---------------------------------------------------------------------------
+
+@login_required
+def my_listings(request):
+    guard = _owner_guard(request)
+    if guard:
+        return guard
+
+    qs = (
+        Property.objects.filter(owner=request.user)
+        .prefetch_related("images")
+        .order_by("-created_at")
+    )
+    status_filter = request.GET.get("status", "")
+    if status_filter in {
+        Property.ModerationStatus.PENDING,
+        Property.ModerationStatus.APPROVED,
+        Property.ModerationStatus.REJECTED,
+    }:
+        qs = qs.filter(moderation_status=status_filter)
+
+    paginator = Paginator(qs, 20)
+    page = paginator.get_page(request.GET.get("page"))
+
+    return render(
+        request,
+        "dashboard/owner/my_listings.html",
         {
-            "role_label": "Tenant",
+            "page_obj": page,
+            "properties": page.object_list,
+            "status_filter": status_filter,
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# Inquiries
+# ---------------------------------------------------------------------------
+
+@login_required
+def owner_inquiries(request):
+    guard = _owner_guard(request)
+    if guard:
+        return guard
+
+    qs = (
+        Inquiry.objects.filter(property__owner=request.user)
+        .select_related("property", "customer")
+        .order_by("-created_at")
+    )
+
+    status_filter = request.GET.get("status", "")
+    if status_filter in {
+        Inquiry.Status.NEW,
+        Inquiry.Status.CONTACTED,
+        Inquiry.Status.CLOSED,
+    }:
+        qs = qs.filter(status=status_filter)
+
+    paginator = Paginator(qs, 20)
+    page = paginator.get_page(request.GET.get("page"))
+
+    return render(
+        request,
+        "dashboard/owner/inquiries.html",
+        {
+            "page_obj": page,
+            "inquiries": page.object_list,
+            "status_filter": status_filter,
+        },
+    )
+
+
+@login_required
+@require_POST
+def owner_inquiry_reply(request, pk):
+    guard = _owner_guard(request)
+    if guard:
+        return guard
+
+    inquiry = get_object_or_404(Inquiry, pk=pk, property__owner=request.user)
+    reply = (request.POST.get("reply") or "").strip()
+    if not reply:
+        messages.error(request, "Reply cannot be empty.")
+        return redirect(reverse("dashboard:inquiries"))
+
+    inquiry.owner_reply = reply
+    inquiry.replied_at = timezone.now()
+    inquiry.status = Inquiry.Status.CONTACTED
+    inquiry.save(update_fields=["owner_reply", "replied_at", "status"])
+
+    messages.success(request, "Reply sent.")
+    return redirect(reverse("dashboard:inquiries"))
+
+
+# ---------------------------------------------------------------------------
+# Settings (profile)
+# ---------------------------------------------------------------------------
+
+@login_required
+def owner_settings(request):
+    if request.user.role != User.Role.OWNER:
+        return redirect(reverse("dashboard:home"))
+
+    user = request.user
+    if request.method == "POST":
+        user.first_name = (request.POST.get("first_name") or "").strip()
+        user.last_name = (request.POST.get("last_name") or "").strip()
+        user.phone = (request.POST.get("phone") or "").strip()
+        user.preferred_location = (
+            request.POST.get("preferred_location") or ""
+        ).strip()
+
+        budget_raw = (request.POST.get("budget") or "").strip()
+        if budget_raw:
+            try:
+                user.budget = budget_raw
+            except Exception:
+                messages.error(request, "Budget must be a number.")
+                return redirect(reverse("dashboard:settings"))
+        else:
+            user.budget = None
+
+        user.save(
+            update_fields=[
+                "first_name",
+                "last_name",
+                "phone",
+                "preferred_location",
+                "budget",
+            ]
+        )
+        messages.success(request, "Profile updated.")
+        return redirect(reverse("dashboard:settings"))
+
+    return render(request, "dashboard/owner/settings.html", {"owner": user})

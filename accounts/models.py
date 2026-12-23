@@ -12,6 +12,10 @@ class User(AbstractUser):
         OWNER = "OWNER", "House Owner"
         ADMIN = "ADMIN", "Admin"
 
+    class PaymentMethod(models.TextChoices):
+        PAYBILL = "PAYBILL", "M-Pesa Paybill"
+        TILL = "TILL", "M-Pesa Till Number"
+
     role = models.CharField(
         max_length=20,
         choices=Role.choices,
@@ -23,8 +27,50 @@ class User(AbstractUser):
     email_verified = models.BooleanField(default=False)
     is_document_verified = models.BooleanField(default=False)
 
+    # --- Owner onboarding: how tenants will pay the owner ---
+    payment_method = models.CharField(
+        max_length=20, choices=PaymentMethod.choices, blank=True
+    )
+    payment_number = models.CharField(
+        max_length=30, blank=True, help_text="Paybill / Till number"
+    )
+    payment_account_name = models.CharField(
+        max_length=120, blank=True, help_text="Name on the payment number"
+    )
+
+    # --- Owner onboarding: agent management ---
+    uses_agent = models.BooleanField(default=False)
+    agent_name = models.CharField(max_length=120, blank=True)
+    agent_phone = models.CharField(max_length=20, blank=True)
+
     def __str__(self):
         return self.username
+
+    def is_owner(self):
+        return self.role == self.Role.OWNER
+
+    def current_subscription(self):
+        """Return the most recent still-valid UserSubscription or None."""
+        now = timezone.now()
+        return (
+            self.subscriptions.filter(is_active=True, end_date__gte=now)
+            .order_by("-end_date")
+            .first()
+        )
+
+    def has_active_subscription(self):
+        return self.current_subscription() is not None
+
+    def listing_limit(self):
+        """How many active listings this owner may have right now.
+
+        Free tier (no active subscription) allows 1. Paid plans use
+        SubscriptionPlan.max_listings.
+        """
+        sub = self.current_subscription()
+        if sub and sub.plan:
+            return sub.plan.max_listings
+        return 1
 
 
 class EmailOTP(models.Model):
