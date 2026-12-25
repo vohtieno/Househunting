@@ -1,0 +1,80 @@
+{% extends "dashboard/owner/base.html" %}
+{% block title %}Subscription history{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Subscription History</h1>
+    <p class="page-subtitle">Your active and past plans, plus payment attempts.</p>
+  </div>
+  <a href="{% url 'subscriptions:plan_list' %}" class="btn btn--dark">View plans</a>
+</div>
+
+<h2 class="section-title">Active &amp; past subscriptions</h2>
+{% if subscriptions %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Plan</th>
+            <th class="num">Started</th>
+            <th class="num">Ends</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in subscriptions %}
+            <tr>
+              <td class="table__title">{{ s.plan.name }}</td>
+              <td class="num">{{ s.start_date|date:"Y-m-d" }}</td>
+              <td class="num">{{ s.end_date|date:"Y-m-d" }}</td>
+              <td>
+                {% if s.is_valid %}
+                  <span class="badge badge--success">Active</span>
+                {% else %}
+                  <span class="badge">Expired</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state">You haven't subscribed to any plan yet.</div>
+{% endif %}
+
+<h2 class="section-title" style="margin-top:1.5rem;">Payment attempts</h2>
+{% if transactions %}
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Plan</th>
+            <th class="num">Amount (KES)</th>
+            <th>Status</th>
+            <th>Receipt</th>
+            <th class="num">Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in transactions %}
+            <tr>
+              <td class="table__title">{{ tx.plan.name|default:"—" }}</td>
+              <td class="num">{{ tx.amount_kes|floatformat:2 }}</td>
+              <td><span class="table__chip table__chip--{{ tx.status|lower }}">{{ tx.get_status_display }}</span></td>
+              <td>{% if tx.mpesa_receipt_number %}<span class="mono">{{ tx.mpesa_receipt_number }}</span>{% else %}<span class="table__muted">—</span>{% endif %}</td>
+              <td class="num">{{ tx.created_at|date:"Y-m-d H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state">No payment attempts yet.</div>
+{% endif %}
+{% endblock %}

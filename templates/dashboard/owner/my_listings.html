@@ -27,7 +27,7 @@
 {% for p in properties %}{% if p.is_locked %}
   <div class="message message--warning" style="margin-bottom:1rem;">
     Some listings are locked because you exceeded your plan quota.
-    <a href="{% url 'dashboard:subscription' %}" style="font-weight:600;text-decoration:underline;">Upgrade</a> to unlock them.
+    <a href="{% url 'subscriptions:plan_list' %}" style="font-weight:600;text-decoration:underline;">Upgrade</a> to unlock them.
   </div>
 {% endif %}{% endfor %}
 

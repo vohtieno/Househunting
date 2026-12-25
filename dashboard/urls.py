@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
@@ -10,7 +11,12 @@ urlpatterns = [
     path("inquiries/", views.owner_inquiries, name="inquiries"),
     path("inquiries/<int:pk>/reply/", views.owner_inquiry_reply, name="inquiry_reply"),
     path("settings/", views.owner_settings, name="settings"),
-    path("subscription/", views.owner_subscription, name="subscription"),
-    path("subscription/pay/", views.owner_subscription_pay, name="subscription_pay"),
     path("notifications/", views.owner_notifications, name="notifications"),
+
+    # Legacy redirect: anything still pointing at /dashboard/subscription/
+    path(
+        "subscription/",
+        RedirectView.as_view(pattern_name="subscriptions:plan_list", permanent=False),
+        name="subscription",
+    ),
 ]

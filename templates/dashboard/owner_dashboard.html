@@ -114,7 +114,7 @@
               You can keep {{ listing_limit }} active listing(s). Upgrade to add more.
             </p>
           </div>
-          <a href="{% url 'dashboard:subscription' %}" class="btn btn--dark">Upgrade</a>
+          <a href="{% url 'subscriptions:plan_list' %}" class="btn btn--dark">Upgrade</a>
         </div>
       </div>
     </div>
@@ -151,7 +151,7 @@
           <a href="{% url 'properties:add' %}" class="btn btn--dark">Add new property</a>
           <a href="{% url 'dashboard:listings' %}" class="btn btn--outline">View all listings</a>
           <a href="{% url 'dashboard:inquiries' %}" class="btn btn--outline">View inquiries</a>
-          <a href="{% url 'dashboard:subscription' %}" class="btn btn--outline">Manage subscription</a>
+          <a href="{% url 'subscriptions:plan_list' %}" class="btn btn--outline">Manage subscription</a>
         </div>
       </div>
     </div>

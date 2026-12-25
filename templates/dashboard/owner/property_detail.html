@@ -19,7 +19,7 @@
     {% if property.is_locked %}
       <div class="message message--warning" style="margin-bottom:1rem;">
         This listing is locked due to your plan quota.
-        <a href="{% url 'dashboard:subscription' %}" style="font-weight:600;text-decoration:underline;">Upgrade</a> to unlock.
+        <a href="{% url 'subscriptions:plan_list' %}" style="font-weight:600;text-decoration:underline;">Upgrade</a> to unlock.
       </div>
     {% endif %}
 
@@ -32,11 +32,7 @@
       <div><dt>Featured</dt><dd>{% if property.is_featured %}Yes{% else %}No{% endif %}</dd></div>
       <div class="span-2"><dt>Description</dt><dd>{{ property.description }}</dd></div>
       <div class="span-2"><dt>Amenities</dt>
-        <dd>
-          {% if property.amenity_labels %}
-            {{ property.amenity_labels|join:", " }}
-          {% else %}—{% endif %}
-        </dd>
+        <dd>{% if property.amenity_labels %}{{ property.amenity_labels|join:", " }}{% else %}—{% endif %}</dd>
       </div>
     </dl>
 

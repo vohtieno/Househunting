@@ -69,7 +69,7 @@ def add_property(request):
             f"Your plan allows {allowed} active listing(s). "
             f"Upgrade your subscription to add more.",
         )
-        return redirect(reverse("dashboard:subscription"))
+        return redirect(reverse("subscriptions:plan_list"))
 
     if request.method == "POST":
         form = PropertyForm(request.POST)

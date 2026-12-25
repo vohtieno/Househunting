@@ -9,9 +9,7 @@ from django.views.decorators.http import require_POST
 from accounts.forms import OwnerVerificationForm
 from accounts.models import OwnerVerification, User
 from inquiries.models import Inquiry
-from payments.models import MpesaTransaction
 from properties.models import Property
-from subscriptions.models import SubscriptionPlan
 
 
 def _owner_is_verified(user):
@@ -206,54 +204,15 @@ def owner_settings(request):
                 return redirect(reverse("dashboard:settings"))
         else:
             user.budget = None
-        user.save(update_fields=[
-            "first_name", "last_name", "phone", "preferred_location", "budget",
-        ])
+        user.save(
+            update_fields=[
+                "first_name", "last_name", "phone", "preferred_location", "budget",
+            ]
+        )
         messages.success(request, "Profile updated.")
         return redirect(reverse("dashboard:settings"))
 
     return render(request, "dashboard/owner/settings.html", {"owner": user})
-
-
-@login_required
-def owner_subscription(request):
-    if request.user.role != User.Role.OWNER:
-        return redirect(reverse("dashboard:home"))
-
-    return render(
-        request,
-        "dashboard/owner/subscription.html",
-        {
-            "plans": SubscriptionPlan.objects.filter(is_active=True),
-            "current": request.user.current_subscription(),
-            "limit": request.user.listing_limit(),
-        },
-    )
-
-
-@login_required
-@require_POST
-def owner_subscription_pay(request):
-    plan = SubscriptionPlan.objects.filter(
-        pk=request.POST.get("plan_id"), is_active=True
-    ).first()
-    if not plan:
-        messages.error(request, "Choose a plan.")
-        return redirect(reverse("dashboard:subscription"))
-
-    MpesaTransaction.objects.create(
-        user=request.user,
-        payment_type=MpesaTransaction.PaymentType.SUBSCRIPTION,
-        plan=plan,
-        phone_number=request.user.phone or request.POST.get("phone", ""),
-        amount_kes=plan.price_kes,
-        status=MpesaTransaction.Status.PENDING,
-    )
-    messages.success(
-        request,
-        "Payment initiated. Your plan activates once M-Pesa confirms.",
-    )
-    return redirect(reverse("dashboard:subscription"))
 
 
 @login_required
@@ -264,31 +223,48 @@ def owner_notifications(request):
     items = []
     for p in Property.objects.filter(owner=request.user).order_by("-updated_at")[:20]:
         if p.moderation_status == Property.ModerationStatus.APPROVED:
-            items.append({"kind": "property", "title": f"'{p.title}' approved",
-                          "detail": f"{p.town_area}, {p.county}",
-                          "date": p.updated_at,
-                          "url": reverse("properties:manage", args=[p.pk]),
-                          "priority": "low"})
+            items.append({
+                "kind": "property",
+                "title": f"'{p.title}' approved",
+                "detail": f"{p.town_area}, {p.county}",
+                "date": p.updated_at,
+                "url": reverse("properties:manage", args=[p.pk]),
+                "priority": "low",
+            })
         elif p.moderation_status == Property.ModerationStatus.REJECTED:
-            items.append({"kind": "property", "title": f"'{p.title}' rejected",
-                          "detail": "Review and resubmit.", "date": p.updated_at,
-                          "url": reverse("properties:edit", args=[p.pk]),
-                          "priority": "high"})
+            items.append({
+                "kind": "property",
+                "title": f"'{p.title}' rejected",
+                "detail": "Review and resubmit.",
+                "date": p.updated_at,
+                "url": reverse("properties:edit", args=[p.pk]),
+                "priority": "high",
+            })
         elif p.moderation_status == Property.ModerationStatus.PENDING:
-            items.append({"kind": "property", "title": f"'{p.title}' pending review",
-                          "detail": "Awaiting admin review.", "date": p.updated_at,
-                          "url": reverse("properties:manage", args=[p.pk]),
-                          "priority": "medium"})
+            items.append({
+                "kind": "property",
+                "title": f"'{p.title}' pending review",
+                "detail": "Awaiting admin review.",
+                "date": p.updated_at,
+                "url": reverse("properties:manage", args=[p.pk]),
+                "priority": "medium",
+            })
 
-    for i in Inquiry.objects.filter(property__owner=request.user, status=Inquiry.Status.NEW):
-        items.append({"kind": "inquiry",
-                      "title": f"New inquiry on '{i.property.title}'",
-                      "detail": i.message[:120], "date": i.created_at,
-                      "url": reverse("dashboard:inquiries"),
-                      "priority": "high"})
+    for i in Inquiry.objects.filter(
+        property__owner=request.user, status=Inquiry.Status.NEW
+    ):
+        items.append({
+            "kind": "inquiry",
+            "title": f"New inquiry on '{i.property.title}'",
+            "detail": i.message[:120],
+            "date": i.created_at,
+            "url": reverse("dashboard:inquiries"),
+            "priority": "high",
+        })
 
     items.sort(key=lambda x: x["date"], reverse=True)
     unread = len([n for n in items if n["priority"] == "high"])
+
     return render(
         request,
         "dashboard/owner/notifications.html",
