@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">Verification — Step 2 of 3</h1>
-    <p class="page-subtitle">Property location, payment details, and agent.</p>
+    <p class="page-subtitle">How tenants will pay you and whether an agent manages the property.</p>
   </div>
 </div>
 
@@ -14,33 +14,103 @@
     <form method="post" class="form-stack">
       {% csrf_token %}
 
-      <h2 class="section-title">Property</h2>
+      <h2 class="section-title">Payment details</h2>
+
       <div class="form-row">
-        <label for="id_property_address">Town / Area</label>
-        <input id="id_property_address" name="property_address" type="text" required
-               value="{{ state.property_address|default:'' }}"
-               placeholder="Njoro, Nakuru" class="form-control">
+        <label for="id_payment_method">Payment method</label>
+        <select id="id_payment_method" name="payment_method" required class="form-control">
+          <option value="">Choose…</option>
+          <option value="PAYBILL" {% if state.payment_method == "PAYBILL" %}selected{% endif %}>M-Pesa Paybill</option>
+          <option value="TILL" {% if state.payment_method == "TILL" %}selected{% endif %}>M-Pesa Till Number</option>
+          <option value="POCHI" {% if state.payment_method == "POCHI" %}selected{% endif %}>M-Pesa Pochi la Biashara</option>
+          <option value="SEND_MONEY" {% if state.payment_method == "SEND_MONEY" %}selected{% endif %}>M-Pesa Send Money</option>
+        </select>
       </div>
 
-      <h2 class="section-title" style="margin-top:1rem;">Payment details (how tenants pay you)</h2>
-      <div class="form-grid">
-        <div class="form-row">
-          <label for="id_payment_method">Method</label>
-          <select id="id_payment_method" name="payment_method" required class="form-control">
-            <option value="">Choose…</option>
-            <option value="PAYBILL" {% if state.payment_method == "PAYBILL" %}selected{% endif %}>M-Pesa Paybill</option>
-            <option value="TILL" {% if state.payment_method == "TILL" %}selected{% endif %}>M-Pesa Till</option>
-          </select>
+      <!-- PAYBILL fields -->
+      <div class="pm-group" data-pm="PAYBILL" style="display:none;">
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="id_payment_number">Paybill Number</label>
+            <input id="id_payment_number" name="payment_number" type="text"
+                   value="{{ state.payment_number|default:'' }}"
+                   placeholder="e.g. 247247" pattern="[0-9]{5,15}"
+                   class="form-control">
+          </div>
+          <div class="form-row">
+            <label for="id_payment_account_number">Account Number</label>
+            <input id="id_payment_account_number" name="payment_account_number" type="text"
+                   value="{{ state.payment_account_number|default:'' }}"
+                   placeholder="e.g. 12345678"
+                   class="form-control">
+          </div>
+          <div class="form-row" style="grid-column: 1 / -1;">
+            <label for="id_payment_account_name_paybill">Account Name</label>
+            <input id="id_payment_account_name_paybill" name="payment_account_name" type="text"
+                   value="{{ state.payment_account_name|default:'' }}"
+                   placeholder="e.g. John Kamau"
+                   class="form-control">
+          </div>
         </div>
-        <div class="form-row">
-          <label for="id_payment_number">Paybill / Till number</label>
-          <input id="id_payment_number" name="payment_number" type="text" required
-                 value="{{ state.payment_number|default:'' }}" class="form-control">
+      </div>
+
+      <!-- TILL fields -->
+      <div class="pm-group" data-pm="TILL" style="display:none;">
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="id_payment_number_till">Till Number</label>
+            <input id="id_payment_number_till" name="payment_number" type="text"
+                   value="{{ state.payment_number|default:'' }}"
+                   placeholder="e.g. 5123456" pattern="[0-9]{5,15}"
+                   class="form-control">
+          </div>
+          <div class="form-row">
+            <label for="id_payment_account_name_till">Business Name</label>
+            <input id="id_payment_account_name_till" name="payment_account_name" type="text"
+                   value="{{ state.payment_account_name|default:'' }}"
+                   placeholder="e.g. Kamau Rentals"
+                   class="form-control">
+          </div>
         </div>
-        <div class="form-row" style="grid-column: 1 / -1;">
-          <label for="id_payment_account_name">Account name</label>
-          <input id="id_payment_account_name" name="payment_account_name" type="text" required
-                 value="{{ state.payment_account_name|default:'' }}" class="form-control">
+      </div>
+
+      <!-- POCHI fields -->
+      <div class="pm-group" data-pm="POCHI" style="display:none;">
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="id_payment_number_pochi">Pochi Number</label>
+            <input id="id_payment_number_pochi" name="payment_number" type="text"
+                   value="{{ state.payment_number|default:'' }}"
+                   placeholder="e.g. 5123456" pattern="[0-9]{5,15}"
+                   class="form-control">
+          </div>
+          <div class="form-row">
+            <label for="id_payment_account_name_pochi">Registered Name</label>
+            <input id="id_payment_account_name_pochi" name="payment_account_name" type="text"
+                   value="{{ state.payment_account_name|default:'' }}"
+                   placeholder="e.g. John Kamau"
+                   class="form-control">
+          </div>
+        </div>
+      </div>
+
+      <!-- SEND MONEY fields -->
+      <div class="pm-group" data-pm="SEND_MONEY" style="display:none;">
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="id_payment_number_send">Phone Number</label>
+            <input id="id_payment_number_send" name="payment_number" type="tel"
+                   value="{{ state.payment_number|default:'' }}"
+                   placeholder="0712345678" pattern="^(?:0|\+?254)[17]\d{8}$"
+                   class="form-control">
+          </div>
+          <div class="form-row">
+            <label for="id_payment_account_name_send">Registered Name</label>
+            <input id="id_payment_account_name_send" name="payment_account_name" type="text"
+                   value="{{ state.payment_account_name|default:'' }}"
+                   placeholder="e.g. John Kamau"
+                   class="form-control">
+          </div>
         </div>
       </div>
 
@@ -75,6 +145,31 @@
 </div>
 
 <script>
+  (function () {
+    const select = document.getElementById("id_payment_method");
+    const groups = document.querySelectorAll(".pm-group");
+
+    // Fields inside hidden groups must be disabled so they don't submit.
+    function showPaymentFields(selected) {
+      groups.forEach((group) => {
+        const matches = group.dataset.pm === selected;
+        group.style.display = matches ? "block" : "none";
+        group.querySelectorAll("input, select, textarea").forEach((el) => {
+          el.disabled = !matches;
+          // Also mark as required only when visible
+          el.required = matches;
+        });
+      });
+    }
+
+    select.addEventListener("change", function () {
+      showPaymentFields(select.value);
+    });
+
+    // Initial state (handles coming back to the form with a value prefilled)
+    showPaymentFields(select.value);
+  })();
+
   document.querySelectorAll("input[name='uses_agent']").forEach(function (r) {
     r.addEventListener("change", function () {
       document.getElementById("agent-fields").style.display =

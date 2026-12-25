@@ -5,32 +5,52 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">Verification — Step 3 of 3</h1>
-    <p class="page-subtitle">Upload your documents and sign.</p>
+    <p class="page-subtitle">Upload documents for every property you own, then sign.</p>
   </div>
 </div>
 
-<div class="card" style="max-width:44rem;">
+<div class="card" style="max-width:48rem;">
   <div class="card__body">
-    <form method="post" enctype="multipart/form-data" class="form-stack">
+    <form method="post" enctype="multipart/form-data" class="form-stack" id="doc-form">
       {% csrf_token %}
 
-      <h2 class="section-title">Documents</h2>
-      <div class="form-grid">
-        <div class="form-row">
-          <label for="id_title_deed_document">Title Deed / Land Search</label>
-          <input id="id_title_deed_document" name="title_deed_document" type="file"
-                 accept=".pdf,.jpg,.jpeg,.png" class="form-control">
-          <div class="helptext">PDF, JPG, or PNG, max 10 MB.</div>
-        </div>
-        <div class="form-row">
-          <label for="id_house_document">House document</label>
-          <input id="id_house_document" name="house_document" type="file"
-                 accept=".pdf,.jpg,.jpeg,.png" class="form-control">
-          <div class="helptext">PDF, JPG, or PNG, max 10 MB.</div>
+      <h2 class="section-title">Properties</h2>
+      <div id="property-list">
+        <div class="doc-card property-row" style="margin-bottom:1rem;">
+          <div class="form-grid">
+            <div class="form-row">
+              <label>Property label</label>
+              <input type="text" name="property_label" placeholder="e.g. Njoro Bungalow" class="form-control" required>
+            </div>
+            <div class="form-row">
+              <label>Address / Location</label>
+              <input type="text" name="property_address" placeholder="Njoro, Nakuru" class="form-control" required>
+            </div>
+            <div class="form-row">
+              <label>Title Deed Number</label>
+              <input type="text" name="title_deed_number"
+                     placeholder="e.g. NKR/CENTRAL/12345"
+                     pattern="^[A-Za-z0-9/.\- ]{3,80}$"
+                     title="Letters, numbers, slashes, dashes, dots and spaces — 3–80 characters."
+                     minlength="3" maxlength="80"
+                     class="form-control" required>
+            </div>
+            <div class="form-row">
+              <label>Title Deed Document</label>
+              <input type="file" name="title_deed_document" accept=".pdf,.jpg,.jpeg,.png" class="form-control" required>
+            </div>
+            <div class="form-row">
+              <label>House Document</label>
+              <input type="file" name="house_document" accept=".pdf,.jpg,.jpeg,.png" class="form-control" required>
+            </div>
+          </div>
+          <button type="button" class="btn btn--outline btn--sm remove-row" style="margin-top:0.5rem;">Remove</button>
         </div>
       </div>
 
-      <h2 class="section-title" style="margin-top:1rem;">Digital signature</h2>
+      <button type="button" id="add-property" class="btn btn--outline">+ Add another property</button>
+
+      <h2 class="section-title" style="margin-top:1.25rem;">Digital signature</h2>
       <div class="form-row">
         <label for="id_signed_full_name">Full legal name (signature)</label>
         <input id="id_signed_full_name" name="signed_full_name" type="text" required
@@ -48,4 +68,34 @@
     </form>
   </div>
 </div>
+
+<script>
+  const list = document.getElementById("property-list");
+  const addBtn = document.getElementById("add-property");
+
+  addBtn.addEventListener("click", () => {
+    const row = list.querySelector(".property-row").cloneNode(true);
+    row.querySelectorAll("input").forEach(i => { i.value = ""; i.required = true; });
+    list.appendChild(row);
+  });
+
+  list.addEventListener("click", (e) => {
+    if (e.target.closest(".remove-row")) {
+      const rows = list.querySelectorAll(".property-row");
+      if (rows.length > 1) {
+        e.target.closest(".property-row").remove();
+      }
+    }
+  });
+
+  /* Client-side guard: prevent duplicate title-deed numbers before submit */
+  document.getElementById("doc-form").addEventListener("submit", (e) => {
+    const deeds = Array.from(document.querySelectorAll("input[name='title_deed_number']"))
+      .map(i => i.value.trim().toLowerCase()).filter(Boolean);
+    if (new Set(deeds).size !== deeds.length) {
+      e.preventDefault();
+      alert("Duplicate title deed numbers — each property must be unique.");
+    }
+  });
+</script>
 {% endblock %}

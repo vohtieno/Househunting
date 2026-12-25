@@ -22,6 +22,12 @@ urlpatterns = [
     path("verifications/<int:pk>/", views.verification_detail, name="verification_detail"),
     path("verifications/<int:pk>/approve/", views.approve_verification, name="approve_verification"),
     path("verifications/<int:pk>/reject/", views.reject_verification, name="reject_verification"),
+    # NEW: per-property document approve/reject
+    path(
+        "verifications/property-docs/<int:pk>/review/",
+        views.verify_property_doc,
+        name="verify_property_doc",
+    ),
 
     # Properties
     path("properties/", views.pending_properties, name="pending_properties"),

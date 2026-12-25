@@ -51,6 +51,18 @@ class Property(models.Model):
         on_delete=models.CASCADE,
         related_name="properties",
     )
+    property_doc = models.ForeignKey(
+        "accounts.OwnerPropertyDoc",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="listings",
+    )
+    title_deed_number = models.CharField(
+        max_length=80,
+        blank=True,
+        help_text="Auto-copied from the verified property document",
+    )
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=230, unique=True, blank=True)
     description = models.TextField()
@@ -67,28 +79,16 @@ class Property(models.Model):
     )
     bedrooms = models.PositiveIntegerField(default=0)
     bathrooms = models.PositiveIntegerField(default=1)
-
-    # Multi-select amenities stored as comma-separated codes
-    amenities = models.TextField(
-        blank=True,
-        help_text="Comma-separated amenity codes chosen from AMENITY_CHOICES",
-    )
+    amenities = models.TextField(blank=True)
 
     availability = models.CharField(
-        max_length=20,
-        choices=Availability.choices,
-        default=Availability.VACANT,
+        max_length=20, choices=Availability.choices, default=Availability.VACANT
     )
     moderation_status = models.CharField(
-        max_length=20,
-        choices=ModerationStatus.choices,
-        default=ModerationStatus.PENDING,
+        max_length=20, choices=ModerationStatus.choices, default=ModerationStatus.PENDING
     )
     is_featured = models.BooleanField(default=False)
-    is_locked = models.BooleanField(
-        default=False,
-        help_text="Locked when the owner's subscription is inactive or over quota.",
-    )
+    is_locked = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -97,6 +97,9 @@ class Property(models.Model):
         verbose_name_plural = "Properties"
 
     def save(self, *args, **kwargs):
+        # Auto-fill the title deed number from the linked verified doc
+        if self.property_doc and not self.title_deed_number:
+            self.title_deed_number = self.property_doc.title_deed_number
         if not self.slug:
             base_slug = slugify(self.title) or "property"
             slug = base_slug

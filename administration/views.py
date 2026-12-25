@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.models import OwnerVerification, User
+from accounts.models import OwnerPropertyDoc, OwnerVerification, User
 from inquiries.models import Inquiry
 from payments.models import MpesaTransaction
 from properties.models import Property
@@ -203,6 +203,35 @@ def reject_verification(request, pk):
     )
 
 
+@admin_required
+@require_POST
+@transaction.atomic
+def verify_property_doc(request, pk):
+    """Approve or reject a single OwnerPropertyDoc."""
+    doc = get_object_or_404(OwnerPropertyDoc, pk=pk)
+    action = request.POST.get("action")
+
+    if action == "approve":
+        doc.status = OwnerPropertyDoc.Status.VERIFIED
+        doc.is_verified = True
+    elif action == "reject":
+        doc.status = OwnerPropertyDoc.Status.REJECTED
+        doc.is_verified = False
+    doc.save(update_fields=["status", "is_verified", "updated_at"])
+
+    messages.success(
+        request,
+        f"Property '{doc.property_label}' marked as {doc.get_status_display()}.",
+    )
+
+    verification = getattr(doc.owner, "owner_verification", None)
+    if verification:
+        return redirect(
+            reverse("administration:verification_detail", args=[verification.pk])
+        )
+    return redirect(reverse("administration:pending_verifications"))
+
+
 # ---------------------------------------------------------------------------
 # Properties
 # ---------------------------------------------------------------------------
@@ -367,6 +396,7 @@ def user_detail(request, pk):
     verification = getattr(user_obj, "owner_verification", None)
     properties = Property.objects.filter(owner=user_obj).order_by("-created_at")[:10]
     inquiries = Inquiry.objects.filter(customer=user_obj).order_by("-created_at")[:10]
+    property_docs = OwnerPropertyDoc.objects.filter(owner=user_obj).order_by("-created_at")
     return render(
         request,
         "administration/people/user_detail.html",
@@ -375,6 +405,7 @@ def user_detail(request, pk):
             "verification": verification,
             "properties": properties,
             "inquiries": inquiries,
+            "property_docs": property_docs,
         },
     )
 
@@ -554,11 +585,10 @@ def plans_list(request):
     qs = SubscriptionPlan.objects.all()
     if _has_field(SubscriptionPlan, "price_kes"):
         qs = qs.order_by("price_kes")
-    plans = qs
     return render(
         request,
         "administration/finance/plans_list.html",
-        {"plans": plans},
+        {"plans": qs},
     )
 
 
@@ -682,7 +712,6 @@ def analytics_view(request):
         status=MpesaTransaction.Status.COMPLETED
     )
 
-    # ---- Monthly revenue trend (last 6 months, oldest → newest) ----
     monthly_rows = list(
         completed_tx.filter(created_at__gte=six_months_ago)
         .annotate(month=TruncMonth("created_at"))
@@ -696,7 +725,6 @@ def analytics_view(request):
     ]
     chart_trend_values = [float(row["total"] or 0) for row in monthly_rows]
 
-    # ---- Properties by status (doughnut) ----
     chart_status = {
         "Approved": Property.objects.filter(
             moderation_status=Property.ModerationStatus.APPROVED
@@ -712,14 +740,12 @@ def analytics_view(request):
         ).count(),
     }
 
-    # ---- Users by role (doughnut) ----
     chart_roles = {
         "Owners": User.objects.filter(role=User.Role.OWNER).count(),
         "Customers": User.objects.filter(role=User.Role.CUSTOMER).count(),
         "Admins": User.objects.filter(role=User.Role.ADMIN).count(),
     }
 
-    # ---- Top lists (plain dicts → JSON-serializable) ----
     top_locations = list(
         Property.objects.values("county", "town_area")
         .annotate(count=Count("id"))
@@ -735,14 +761,12 @@ def analytics_view(request):
     ]
 
     context = {
-        # Property KPIs
         "total_properties": Property.objects.count(),
         "approved_properties": chart_status["Approved"],
         "pending_properties": chart_status["Pending"],
         "rejected_properties": chart_status["Rejected"],
         "featured_properties": Property.objects.filter(is_featured=True).count(),
 
-        # User KPIs
         "total_users": User.objects.count(),
         "total_owners": chart_roles["Owners"],
         "total_customers": chart_roles["Customers"],
@@ -751,7 +775,6 @@ def analytics_view(request):
         ).count(),
         "new_users_30d": User.objects.filter(date_joined__gte=last_30).count(),
 
-        # Verification KPIs
         "pending_verifications": OwnerVerification.objects.filter(
             status=OwnerVerification.Status.PENDING
         ).count(),
@@ -759,13 +782,11 @@ def analytics_view(request):
             status=OwnerVerification.Status.VERIFIED
         ).count(),
 
-        # Inquiry KPIs
         "total_inquiries": Inquiry.objects.count(),
         "open_inquiries": Inquiry.objects.exclude(
             status=Inquiry.Status.CLOSED
         ).count(),
 
-        # Revenue KPIs
         "total_revenue": (
             completed_tx.aggregate(total=Sum("amount_kes"))["total"] or 0
         ),
@@ -784,11 +805,9 @@ def analytics_view(request):
             ).aggregate(total=Sum("amount_kes"))["total"] or 0
         ),
 
-        # Lists for tables + charts
         "top_locations": top_locations,
         "top_owners": top_owners,
 
-        # Chart.js payloads (serialized via json_script)
         "chart_trend_labels": chart_trend_labels,
         "chart_trend_values": chart_trend_values,
         "chart_status": chart_status,
@@ -815,7 +834,7 @@ def notifications_view(request):
         notifications.append({
             "kind": "verification",
             "title": f"{v.user.username} submitted verification documents",
-            "detail": v.property_address,
+            "detail": v.national_id,
             "date": v.submitted_at,
             "url": reverse("administration:verification_detail", args=[v.pk]),
             "action": "Review",

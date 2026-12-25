@@ -27,6 +27,17 @@
               {% endfor %}
             </div>
           </div>
+        {% elif field.name == "property_doc" %}
+          <div class="form-row">
+            {{ field.label_tag }}
+            {{ field }}
+            <div class="helptext">
+              Pick which verified property document this listing is for. The title
+              deed document and its number are taken from your verification record
+              automatically.
+            </div>
+            {{ field.errors }}
+          </div>
         {% else %}
           <div class="form-row">
             {{ field.label_tag }}

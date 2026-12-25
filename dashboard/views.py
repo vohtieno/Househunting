@@ -14,14 +14,15 @@ from accounts.forms import (
     ALLOWED_DOC_EXTENSIONS,
     MAX_DOC_SIZE,
     PHONE_RE,
-    OwnerVerificationForm,
+    TITLE_DEED_RE,
 )
-from accounts.models import OwnerVerification, User
+from accounts.models import OwnerPropertyDoc, OwnerVerification, User
 from inquiries.models import Inquiry
 from properties.models import Property
 
 
 WIZARD_SESSION_KEY = "owner_verify"
+ALLOWED_PAYMENT_METHODS = {"PAYBILL", "TILL", "POCHI", "SEND_MONEY"}
 
 
 def _owner_is_verified(user):
@@ -141,7 +142,9 @@ def home_view(request):
     return render(request, "dashboard/home.html", {"role_label": "Tenant"})
 
 
-# --- Verify wizard ---
+# ---------------------------------------------------------------------------
+# Verification wizard — 3 steps
+# ---------------------------------------------------------------------------
 
 @login_required
 def verify_start(request):
@@ -209,23 +212,50 @@ def verify_property(request):
         return redirect(reverse("dashboard:verify_start"))
 
     if request.method == "POST":
-        address = (request.POST.get("property_address") or "").strip()
         payment_method = (request.POST.get("payment_method") or "").strip().upper()
-        payment_number = (request.POST.get("payment_number") or "").strip()
+        payment_number = re.sub(
+            r"\s+", "", (request.POST.get("payment_number") or "").strip()
+        )
+        payment_account_number = re.sub(
+            r"\s+", "", (request.POST.get("payment_account_number") or "").strip()
+        )
         payment_account_name = (request.POST.get("payment_account_name") or "").strip()
         uses_agent = request.POST.get("uses_agent") == "yes"
         agent_name = (request.POST.get("agent_name") or "").strip()
         agent_phone = re.sub(r"\s+", "", (request.POST.get("agent_phone") or "").strip())
 
         errors = []
-        if len(address) < 3:
-            errors.append("Enter the property's town or area.")
-        if payment_method not in {"PAYBILL", "TILL"}:
-            errors.append("Choose a payment method (Paybill or Till).")
-        if not payment_number:
-            errors.append("Enter the Paybill/Till number.")
-        if not payment_account_name:
-            errors.append("Enter the account name for this number.")
+        if payment_method not in ALLOWED_PAYMENT_METHODS:
+            errors.append(
+                "Choose a payment method (Paybill, Till, Pochi, or Send Money)."
+            )
+
+        if payment_method == "PAYBILL":
+            if not payment_number or not payment_number.isdigit() or not (5 <= len(payment_number) <= 15):
+                errors.append("Paybill number must be digits (5–15 characters).")
+            if not payment_account_number:
+                errors.append("Enter the account number for the Paybill.")
+            if not payment_account_name:
+                errors.append("Enter the account name registered on the Paybill.")
+
+        elif payment_method == "TILL":
+            if not payment_number or not payment_number.isdigit() or not (5 <= len(payment_number) <= 15):
+                errors.append("Till number must be digits (5–15 characters).")
+            if not payment_account_name:
+                errors.append("Enter the business name registered on the Till.")
+
+        elif payment_method == "POCHI":
+            if not payment_number or not payment_number.isdigit() or not (5 <= len(payment_number) <= 15):
+                errors.append("Pochi number must be digits (5–15 characters).")
+            if not payment_account_name:
+                errors.append("Enter the name registered on the Pochi number.")
+
+        elif payment_method == "SEND_MONEY":
+            if not PHONE_RE.match(payment_number):
+                errors.append("Send Money requires a valid Kenyan phone number.")
+            if not payment_account_name:
+                errors.append("Enter the name registered on this phone number.")
+
         if uses_agent:
             if not agent_name:
                 errors.append("Enter the agent's name.")
@@ -236,9 +266,9 @@ def verify_property(request):
             for e in errors:
                 messages.error(request, e)
         else:
-            state["property_address"] = address
             state["payment_method"] = payment_method
             state["payment_number"] = payment_number
+            state["payment_account_number"] = payment_account_number
             state["payment_account_name"] = payment_account_name
             state["uses_agent"] = uses_agent
             state["agent_name"] = agent_name if uses_agent else ""
@@ -260,124 +290,144 @@ def verify_documents(request):
         return guard
 
     state = _state(request)
-    if not state.get("property_address"):
+    if not state.get("payment_method"):
         return redirect(reverse("dashboard:verify_start"))
 
     if request.method == "POST":
-        title_upload = request.FILES.get("title_deed_document") or None
-        house_upload = request.FILES.get("house_document") or None
         full_name = (request.POST.get("signed_full_name") or "").strip()
         agree = request.POST.get("final_agree") == "yes"
 
+        labels = request.POST.getlist("property_label")
+        addresses = request.POST.getlist("property_address")
+        deed_numbers = request.POST.getlist("title_deed_number")
+        title_files = request.FILES.getlist("title_deed_document")
+        house_files = request.FILES.getlist("house_document")
+
         errors = []
-        if not title_upload and not state.get("title_deed_document"):
-            errors.append("Upload the Title Deed / Land Search document.")
-        elif title_upload:
-            if not title_upload.name.lower().endswith(ALLOWED_DOC_EXTENSIONS):
-                errors.append("Title Deed must be PDF, JPG, or PNG.")
-            elif title_upload.size > MAX_DOC_SIZE:
-                errors.append("Title Deed file must be under 10 MB.")
-
-        if not house_upload and not state.get("house_document"):
-            errors.append("Upload a house ownership document.")
-        elif house_upload:
-            if not house_upload.name.lower().endswith(ALLOWED_DOC_EXTENSIONS):
-                errors.append("House document must be PDF, JPG, or PNG.")
-            elif house_upload.size > MAX_DOC_SIZE:
-                errors.append("House document file must be under 10 MB.")
-
         if not full_name:
             errors.append("Type your full legal name to sign.")
         if not agree:
             errors.append("You must accept the Terms & Disclaimer.")
+        if not labels:
+            errors.append("Add at least one property document set.")
+        else:
+            if len(title_files) < len(labels):
+                errors.append("Upload a title deed for each property.")
+            if len(house_files) < len(labels):
+                errors.append("Upload a house document for each property.")
+            while len(deed_numbers) < len(labels):
+                deed_numbers.append("")
+
+            for i, (label, addr, deed_no) in enumerate(
+                zip(labels, addresses, deed_numbers)
+            ):
+                if not label.strip():
+                    errors.append(f"Property #{i + 1}: enter a label.")
+                if not addr.strip():
+                    errors.append(f"Property #{i + 1}: enter an address.")
+                if not deed_no.strip():
+                    errors.append(f"Property #{i + 1}: enter the title deed number.")
+                elif not TITLE_DEED_RE.match(deed_no.strip()):
+                    errors.append(
+                        f"Property #{i + 1}: title deed number may only contain "
+                        f"letters, numbers, slashes, dashes, dots and spaces (3-80 chars)."
+                    )
+
+        for f in title_files + house_files:
+            if f and not f.name.lower().endswith(ALLOWED_DOC_EXTENSIONS):
+                errors.append(f"{f.name}: must be PDF, JPG, or PNG.")
+            if f and f.size > MAX_DOC_SIZE:
+                errors.append(f"{f.name}: file size over 10 MB.")
 
         if errors:
             for e in errors:
                 messages.error(request, e)
         else:
-            if title_upload:
-                name = f"owner_verifications/wizard/{request.user.id}_title_{title_upload.name}"
-                state["title_deed_document"] = default_storage.save(
-                    name, ContentFile(title_upload.read())
+            existing_numbers = set(
+                OwnerPropertyDoc.objects.filter(owner=request.user).values_list(
+                    "title_deed_number", flat=True
                 )
-            if house_upload:
-                name = f"owner_verifications/wizard/{request.user.id}_house_{house_upload.name}"
-                state["house_document"] = default_storage.save(
-                    name, ContentFile(house_upload.read())
-                )
-
-            try:
-                title_file = default_storage.open(state["title_deed_document"], "rb")
-                title_file.name = state["title_deed_document"].split("/")[-1]
-                house_file = default_storage.open(state["house_document"], "rb")
-                house_file.name = state["house_document"].split("/")[-1]
-
-                files = {
-                    "title_deed_document": title_file,
-                    "house_document": house_file,
-                }
-                if state.get("id_card_document"):
-                    id_file = default_storage.open(state["id_card_document"], "rb")
-                    id_file.name = state["id_card_document"].split("/")[-1]
-                    files["id_card_document"] = id_file
-
-                existing = OwnerVerification.objects.filter(user=request.user).first()
-                form = OwnerVerificationForm(
-                    data={
-                        "national_id": state["national_id"],
-                        "chief_phone": state["chief_phone"],
-                        "property_address": state["property_address"],
-                        "signed_full_name": full_name,
-                    },
-                    files=files,
-                    instance=existing,
-                )
-                if not form.is_valid():
-                    for field, errs in form.errors.items():
-                        for e in errs:
-                            messages.error(request, f"{field}: {e}")
-                    return render(
-                        request,
-                        "dashboard/owner/verify/step3_documents.html",
-                        {"state": state, "step": 3, "total": 3},
-                    )
-
-                record = form.save(commit=False)
-                record.user = request.user
-                record.status = OwnerVerification.Status.PENDING
-                record.terms_accepted = True
-                record.signed_full_name = full_name
-                record.terms_signed_at = timezone.now()
-                if state.get("id_card_document"):
-                    record.id_card_document.name = state["id_card_document"]
-                record.save()
-
-                user = request.user
-                user.phone = state.get("owner_phone", user.phone)
-                user.payment_method = state.get("payment_method", "")
-                user.payment_number = state.get("payment_number", "")
-                user.payment_account_name = state.get("payment_account_name", "")
-                user.uses_agent = bool(state.get("uses_agent"))
-                user.agent_name = state.get("agent_name", "")
-                user.agent_phone = state.get("agent_phone", "")
-                if user.is_document_verified:
-                    user.is_document_verified = False
-                user.save(
-                    update_fields=[
-                        "phone", "payment_method", "payment_number",
-                        "payment_account_name", "uses_agent",
-                        "agent_name", "agent_phone", "is_document_verified",
-                    ]
-                )
-
-                _clear_state(request)
-                messages.success(
+            )
+            submitted_numbers = [d.strip() for d in deed_numbers]
+            dups_existing = [n for n in submitted_numbers if n in existing_numbers]
+            if dups_existing:
+                messages.error(
                     request,
-                    "Verification submitted. An administrator will review your documents.",
+                    f"Duplicate title deed number(s): {', '.join(dups_existing)}. "
+                    f"Each property must have a unique title deed number.",
                 )
-                return redirect(reverse("dashboard:home"))
-            except Exception as e:
-                messages.error(request, f"Something went wrong: {e}")
+                return render(
+                    request,
+                    "dashboard/owner/verify/step3_documents.html",
+                    {"state": state, "step": 3, "total": 3},
+                )
+            if len(set(submitted_numbers)) != len(submitted_numbers):
+                messages.error(
+                    request,
+                    "Duplicate title deed numbers within the submitted rows — "
+                    "each property must be unique.",
+                )
+                return render(
+                    request,
+                    "dashboard/owner/verify/step3_documents.html",
+                    {"state": state, "step": 3, "total": 3},
+                )
+
+            verification, _ = OwnerVerification.objects.get_or_create(
+                user=request.user
+            )
+            verification.national_id = state["national_id"]
+            verification.chief_phone = state["chief_phone"]
+            verification.terms_accepted = True
+            verification.signed_full_name = full_name
+            verification.terms_signed_at = timezone.now()
+            verification.status = OwnerVerification.Status.PENDING
+            if state.get("id_card_document"):
+                id_file = default_storage.open(state["id_card_document"], "rb")
+                verification.id_card_document.save(
+                    state["id_card_document"].split("/")[-1], id_file, save=False
+                )
+            verification.save()
+
+            for label, addr, deed_no, title_f, house_f in zip(
+                labels, addresses, deed_numbers, title_files, house_files
+            ):
+                doc = OwnerPropertyDoc(owner=request.user)
+                doc.property_label = label.strip()
+                doc.property_address = addr.strip()
+                doc.title_deed_number = deed_no.strip()
+                doc.title_deed_document.save(title_f.name, title_f, save=False)
+                doc.house_document.save(house_f.name, house_f, save=False)
+                doc.status = OwnerPropertyDoc.Status.PENDING
+                doc.is_verified = False
+                doc.save()
+
+            user = request.user
+            user.phone = state.get("owner_phone", user.phone)
+            user.payment_method = state.get("payment_method", "")
+            user.payment_number = state.get("payment_number", "")
+            user.payment_account_number = state.get("payment_account_number", "")
+            user.payment_account_name = state.get("payment_account_name", "")
+            user.uses_agent = bool(state.get("uses_agent"))
+            user.agent_name = state.get("agent_name", "")
+            user.agent_phone = state.get("agent_phone", "")
+            if user.is_document_verified:
+                user.is_document_verified = False
+            user.save(
+                update_fields=[
+                    "phone", "payment_method", "payment_number",
+                    "payment_account_number", "payment_account_name",
+                    "uses_agent", "agent_name", "agent_phone",
+                    "is_document_verified",
+                ]
+            )
+
+            _clear_state(request)
+            messages.success(
+                request,
+                "Verification submitted. An administrator will review your documents.",
+            )
+            return redirect(reverse("dashboard:home"))
 
     return render(
         request,

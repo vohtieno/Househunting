@@ -10,6 +10,9 @@ USERNAME_RE = re.compile(r"^[A-Za-z0-9_.-]{3,30}$")
 ALLOWED_DOC_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png")
 MAX_DOC_SIZE = 10 * 1024 * 1024  # 10 MB
 
+# Title deed number: letters, digits, slashes, dashes, dots; 3-80 chars
+TITLE_DEED_RE = re.compile(r"^[A-Za-z0-9/.\- ]{3,80}$")
+
 
 class RegisterForm(forms.Form):
     ROLE_CHOICES = [
@@ -21,7 +24,6 @@ class RegisterForm(forms.Form):
     role = forms.ChoiceField(choices=ROLE_CHOICES)
     username = forms.CharField(max_length=30)
     email = forms.EmailField()
-    # Optional at the form layer — validation is role-dependent in clean()
     phone = forms.CharField(max_length=20, required=False)
     preferred_location = forms.CharField(max_length=100, required=False)
     budget = forms.DecimalField(
@@ -72,7 +74,6 @@ class RegisterForm(forms.Form):
         if password and confirm_password and password != confirm_password:
             self.add_error("confirm_password", "Passwords do not match.")
 
-        # Phone is required for tenants/customers only.
         if role == User.Role.CUSTOMER and not cleaned_data.get("phone"):
             self.add_error("phone", "Phone number is required.")
 
@@ -81,7 +82,7 @@ class RegisterForm(forms.Form):
                 username=cleaned_data.get("username", ""),
                 email=cleaned_data.get("email", ""),
             )
-            validate_password(password, candidate_user)
+            validate_password(password, user=candidate_user)
 
         return cleaned_data
 

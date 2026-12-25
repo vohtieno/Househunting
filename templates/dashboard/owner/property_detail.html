@@ -30,11 +30,25 @@
       <div><dt>Bedrooms / Bathrooms</dt><dd>{{ property.bedrooms }} / {{ property.bathrooms }}</dd></div>
       <div><dt>Availability</dt><dd>{{ property.get_availability_display }}</dd></div>
       <div><dt>Featured</dt><dd>{% if property.is_featured %}Yes{% else %}No{% endif %}</dd></div>
+      {% if property.title_deed_number %}
+        <div><dt>Title Deed Number</dt><dd class="mono">{{ property.title_deed_number }}</dd></div>
+      {% endif %}
       <div class="span-2"><dt>Description</dt><dd>{{ property.description }}</dd></div>
       <div class="span-2"><dt>Amenities</dt>
         <dd>{% if property.amenity_labels %}{{ property.amenity_labels|join:", " }}{% else %}—{% endif %}</dd>
       </div>
     </dl>
+
+    {% if property.property_doc %}
+      <div class="doc-card" style="margin-top:1rem;">
+        <div class="doc-card__label">Verified property document</div>
+        <div class="detail-grid" style="grid-template-columns:1fr;">
+          <div><dt>Property label</dt><dd>{{ property.property_doc.property_label }}</dd></div>
+          <div><dt>Title Deed Number</dt><dd class="mono">{{ property.property_doc.title_deed_number }}</dd></div>
+          <div><dt>Document</dt><dd><a href="{{ property.property_doc.title_deed_document.url }}" target="_blank" rel="noopener" class="doc-card__link">Open title deed ↗</a></dd></div>
+        </div>
+      </div>
+    {% endif %}
 
     {% if property.images.all %}
       <div class="gallery" style="margin-top:1.25rem;">

@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from accounts.models import OwnerVerification, User
+from accounts.models import OwnerPropertyDoc, OwnerVerification, User
 
 from .forms import PropertyForm, PropertyImageFormSet
 from .models import Property
@@ -60,6 +60,16 @@ def add_property(request):
     if guard:
         return guard
 
+    verified_docs = OwnerPropertyDoc.objects.filter(
+        owner=request.user, is_verified=True
+    )
+    if not verified_docs.exists():
+        messages.warning(
+            request,
+            "You need at least one verified property document before you can list a property.",
+        )
+        return redirect(reverse("dashboard:verify_start"))
+
     _sync_listing_locks(request.user)
     allowed = request.user.listing_limit()
     used = _active_properties(request.user).filter(is_locked=False).count()
@@ -72,7 +82,7 @@ def add_property(request):
         return redirect(reverse("subscriptions:plan_list"))
 
     if request.method == "POST":
-        form = PropertyForm(request.POST)
+        form = PropertyForm(request.POST, owner=request.user)
         formset = PropertyImageFormSet(request.POST, request.FILES)
         if form.is_valid() and formset.is_valid():
             with transaction.atomic():
@@ -89,7 +99,7 @@ def add_property(request):
             )
             return redirect(reverse("dashboard:listings"))
     else:
-        form = PropertyForm()
+        form = PropertyForm(owner=request.user)
         formset = PropertyImageFormSet()
 
     return render(
@@ -108,7 +118,7 @@ def edit_property(request, pk):
     prop = get_object_or_404(Property, pk=pk, owner=request.user)
 
     if request.method == "POST":
-        form = PropertyForm(request.POST, instance=prop)
+        form = PropertyForm(request.POST, owner=request.user, instance=prop)
         formset = PropertyImageFormSet(request.POST, request.FILES, instance=prop)
         if form.is_valid() and formset.is_valid():
             with transaction.atomic():
@@ -120,7 +130,7 @@ def edit_property(request, pk):
             messages.success(request, "Property updated and sent for re-review.")
             return redirect(reverse("dashboard:listings"))
     else:
-        form = PropertyForm(instance=prop)
+        form = PropertyForm(owner=request.user, instance=prop)
         formset = PropertyImageFormSet(instance=prop)
 
     return render(
@@ -151,7 +161,8 @@ def owner_property_detail(request, pk):
         return guard
 
     prop = get_object_or_404(
-        Property.objects.select_related("owner").prefetch_related("images"),
+        Property.objects.select_related("owner", "property_doc")
+        .prefetch_related("images"),
         pk=pk,
         owner=request.user,
     )
@@ -164,7 +175,8 @@ def owner_property_detail(request, pk):
 
 def public_property_detail(request, pk):
     prop = get_object_or_404(
-        Property.objects.select_related("owner").prefetch_related("images"),
+        Property.objects.select_related("owner", "property_doc")
+        .prefetch_related("images"),
         pk=pk,
         moderation_status=Property.ModerationStatus.APPROVED,
         is_locked=False,
