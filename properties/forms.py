@@ -1,10 +1,16 @@
 from django import forms
 from django.forms import inlineformset_factory
 
-from .models import Property, PropertyImage
+from .models import AMENITY_CHOICES, Property, PropertyImage
 
 
 class PropertyForm(forms.ModelForm):
+    amenities = forms.MultipleChoiceField(
+        choices=AMENITY_CHOICES,
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "amenity-checkboxes"}),
+    )
+
     class Meta:
         model = Property
         fields = [
@@ -22,15 +28,19 @@ class PropertyForm(forms.ModelForm):
         ]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4, "class": "form-control"}),
-            "amenities": forms.TextInput(
-                attrs={"class": "form-control", "placeholder": "e.g. Water, WiFi, Parking"}
-            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for name, field in self.fields.items():
+            if name == "amenities":
+                continue
             field.widget.attrs.setdefault("class", "form-control")
+        if self.instance and self.instance.pk:
+            self.fields["amenities"].initial = self.instance.amenity_codes()
+
+    def clean_amenities(self):
+        return ",".join(self.cleaned_data.get("amenities") or [])
 
 
 PropertyImageFormSet = inlineformset_factory(

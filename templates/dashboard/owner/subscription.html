@@ -1,0 +1,37 @@
+{% extends "dashboard/owner/base.html" %}
+{% block title %}Subscription{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Subscription</h1>
+    <p class="page-subtitle">
+      {% if current %}
+        Active plan: <strong>{{ current.plan.name }}</strong>, expires {{ current.end_date|date:"Y-m-d" }}.
+        Allowed listings: {{ limit }}.
+      {% else %}
+        You are on the free tier — {{ limit }} active listing(s). Upgrade to add more.
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="card-grid">
+  {% for plan in plans %}
+    <div class="card">
+      <div class="card__body">
+        <h2 class="section-title">{{ plan.name }}</h2>
+        <p class="page-subtitle" style="margin-bottom:0.75rem;">{{ plan.max_listings }} listing(s) allowed · {{ plan.duration_days }} days</p>
+        <div class="stat__value" style="margin-bottom:1rem;">KES {{ plan.price_kes|floatformat:0 }}</div>
+        <form method="post" action="{% url 'dashboard:subscription_pay' %}">
+          {% csrf_token %}
+          <input type="hidden" name="plan_id" value="{{ plan.pk }}">
+          <button type="submit" class="btn btn--dark">Subscribe</button>
+        </form>
+      </div>
+    </div>
+  {% empty %}
+    <div class="empty-state">No plans available yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -20,7 +20,22 @@
       <span class="badge {% if is_verified %}badge--success{% else %}badge--warning{% endif %}">
         {% if is_verified %}Verified{% else %}Unverified{% endif %}
       </span>
-      <a href="{% url 'dashboard:settings' %}" class="admin-header__user" title="Settings">
+
+      <a href="{% url 'dashboard:notifications' %}"
+         class="admin-header__icon-btn {% if request.resolver_match.url_name == 'notifications' %}is-active{% endif %}"
+         title="Notifications" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 01-3.46 0"/>
+        </svg>
+        {% if owner_unread_notifications %}
+          <span class="admin-header__badge">{{ owner_unread_notifications }}</span>
+        {% endif %}
+      </a>
+
+      <a href="{% url 'dashboard:settings' %}"
+         class="admin-header__user {% if request.resolver_match.url_name == 'settings' %}is-active{% endif %}"
+         title="Settings">
         <span class="admin-header__user-avatar">{{ request.user.username|slice:":1" }}</span>
         <span class="admin-header__user-name">{{ request.user.username }}</span>
       </a>
@@ -37,56 +52,37 @@
       </div>
       <div class="admin-sidebar__scroll">
         <nav class="admin-sidebar__nav">
-          <a href="{% url 'dashboard:home' %}"
-             class="admin-sidebar__link {% if request.resolver_match.url_name == 'home' %}is-active{% endif %}"
-             title="Dashboard">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M3 12l9-9 9 9M5 10v10h14V10" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+          <a href="{% url 'dashboard:home' %}" class="admin-sidebar__link {% if request.resolver_match.url_name == 'home' %}is-active{% endif %}" title="Dashboard">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12l9-9 9 9M5 10v10h14V10" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="admin-sidebar__label">Dashboard</span>
           </a>
-          <a href="{% url 'dashboard:listings' %}"
-             class="admin-sidebar__link {% if request.resolver_match.url_name == 'listings' %}is-active{% endif %}"
-             title="My Listings">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1V10z" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+          <a href="{% url 'dashboard:listings' %}" class="admin-sidebar__link {% if request.resolver_match.url_name == 'listings' %}is-active{% endif %}" title="My Listings">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1V10z" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="admin-sidebar__label">My Listings</span>
           </a>
-          <a href="{% url 'properties:add' %}"
-             class="admin-sidebar__link {% if request.resolver_match.url_name == 'add' %}is-active{% endif %}"
-             title="Add Property">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M12 5v14M5 12h14" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+          <a href="{% url 'properties:add' %}" class="admin-sidebar__link {% if request.resolver_match.url_name == 'add' %}is-active{% endif %}" title="Add Property">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="admin-sidebar__label">Add Property</span>
           </a>
-          <a href="{% url 'dashboard:inquiries' %}"
-             class="admin-sidebar__link {% if 'inquir' in request.resolver_match.url_name %}is-active{% endif %}"
-             title="Inquiries">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M4 4h16v12H7l-3 3V4z" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+          <a href="{% url 'dashboard:inquiries' %}" class="admin-sidebar__link {% if 'inquir' in request.resolver_match.url_name %}is-active{% endif %}" title="Inquiries">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v12H7l-3 3V4z" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="admin-sidebar__label">Inquiries</span>
+          </a>
+          <a href="{% url 'dashboard:subscription' %}" class="admin-sidebar__link {% if 'subscription' in request.resolver_match.url_name %}is-active{% endif %}" title="Subscription">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="admin-sidebar__label">Subscription</span>
           </a>
         </nav>
       </div>
       <div class="admin-sidebar__footer">
-        <a href="{% url 'dashboard:settings' %}"
-           class="admin-sidebar__link admin-sidebar__link--footer {% if request.resolver_match.url_name == 'settings' %}is-active{% endif %}"
-           title="Settings">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008.6 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+        <a href="{% url 'dashboard:settings' %}" class="admin-sidebar__link admin-sidebar__link--footer {% if request.resolver_match.url_name == 'settings' %}is-active{% endif %}" title="Settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008.6 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 8.6a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span class="admin-sidebar__label">Settings</span>
         </a>
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
           <button type="submit" class="btn btn--outline admin-sidebar__logout" title="Log out">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span class="admin-sidebar__label">Log out</span>
           </button>
         </form>

@@ -16,10 +16,7 @@ def _owner_is_verified(user):
     verification = OwnerVerification.objects.filter(user=user).first()
     return bool(
         user.is_document_verified
-        or (
-            verification
-            and verification.status == OwnerVerification.Status.VERIFIED
-        )
+        or (verification and verification.status == OwnerVerification.Status.VERIFIED)
     )
 
 
@@ -38,11 +35,41 @@ def _owner_guard(request):
     return None
 
 
+def _active_properties(user):
+    return Property.objects.filter(
+        owner=user,
+        moderation_status__in=[
+            Property.ModerationStatus.PENDING,
+            Property.ModerationStatus.APPROVED,
+        ],
+    )
+
+
+def _sync_listing_locks(user):
+    allowed = user.listing_limit()
+    for idx, prop in enumerate(_active_properties(user).order_by("created_at")):
+        should_lock = idx >= allowed
+        if prop.is_locked != should_lock:
+            prop.is_locked = should_lock
+            prop.save(update_fields=["is_locked"])
+
+
 @login_required
 def add_property(request):
     guard = _owner_guard(request)
     if guard:
         return guard
+
+    _sync_listing_locks(request.user)
+    allowed = request.user.listing_limit()
+    used = _active_properties(request.user).filter(is_locked=False).count()
+    if used >= allowed:
+        messages.warning(
+            request,
+            f"Your plan allows {allowed} active listing(s). "
+            f"Upgrade your subscription to add more.",
+        )
+        return redirect(reverse("dashboard:subscription"))
 
     if request.method == "POST":
         form = PropertyForm(request.POST)
@@ -53,7 +80,6 @@ def add_property(request):
                 prop.owner = request.user
                 prop.moderation_status = Property.ModerationStatus.PENDING
                 prop.save()
-
                 formset.instance = prop
                 formset.save()
 
@@ -141,6 +167,7 @@ def public_property_detail(request, pk):
         Property.objects.select_related("owner").prefetch_related("images"),
         pk=pk,
         moderation_status=Property.ModerationStatus.APPROVED,
+        is_locked=False,
     )
     return render(
         request,
@@ -152,7 +179,8 @@ def public_property_detail(request, pk):
 def public_property_list(request):
     qs = (
         Property.objects.filter(
-            moderation_status=Property.ModerationStatus.APPROVED
+            moderation_status=Property.ModerationStatus.APPROVED,
+            is_locked=False,
         )
         .select_related("owner")
         .prefetch_related("images")

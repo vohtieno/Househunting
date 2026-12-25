@@ -1,0 +1,34 @@
+{% extends "dashboard/owner/base.html" %}
+{% load static %}
+{% block title %}Notifications{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/admin/notifications.css' %}">{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Notifications</h1>
+    <p class="page-subtitle">Updates about your listings and inquiries.</p>
+  </div>
+  <span class="badge {% if unread_count %}badge--warning{% endif %}">{{ unread_count }} high priority</span>
+</div>
+
+{% if notifications %}
+  <div class="card">
+    <ul class="notification-list">
+      {% for n in notifications %}
+        <li class="notification-item">
+          <span class="notification-item__dot notification-item__dot--{{ n.priority }}"></span>
+          <div class="notification-item__body">
+            <div class="notification-item__title">{{ n.title }}</div>
+            <div class="notification-item__detail">{{ n.detail }}</div>
+            <div class="notification-item__meta">{{ n.kind|capfirst }} &middot; {{ n.date|date:"Y-m-d H:i" }}</div>
+          </div>
+          <a href="{{ n.url }}" class="btn btn--outline btn--sm">Open</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+{% else %}
+  <div class="empty-state">No notifications yet.</div>
+{% endif %}
+{% endblock %}

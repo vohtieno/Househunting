@@ -38,7 +38,11 @@ _raw_allowed_hosts = [
     for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
     if host.strip()
 ]
-ALLOWED_HOSTS = _raw_allowed_hosts if _raw_allowed_hosts else (["127.0.0.1", "localhost"] if not DEBUG else [])
+ALLOWED_HOSTS = (
+    _raw_allowed_hosts
+    if _raw_allowed_hosts
+    else (["127.0.0.1", "localhost"] if not DEBUG else [])
+)
 
 
 # ============================================================
@@ -103,6 +107,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "administration.context_processors.admin_notifications",
+                "dashboard.context_processors.owner_notifications",
             ],
         },
     },
@@ -188,9 +193,7 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STATICFILES_DIRS = [
-    path
-    for path in (BASE_DIR / "static",)
-    if path.exists()
+    path for path in (BASE_DIR / "static",) if path.exists()
 ]
 
 MEDIA_URL = "/media/"
