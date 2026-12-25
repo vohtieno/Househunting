@@ -1,29 +1,54 @@
 {% extends "administration/base.html" %}
-{% block title %}Verification Detail{% endblock %}
+{% block title %}Verification Detail · {{ verification.user.username }}{% endblock %}
 
 {% block content %}
 <a href="{% url 'administration:pending_verifications' %}" class="back-link">&larr; Back to queue</a>
 
 <div class="card" style="margin-top:1rem;">
   <div class="card__body">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-      <h1 class="page-title" style="margin:0;">{{ verification.user.username }}</h1>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem;">
+      <div>
+        <h1 class="page-title" style="margin:0;">{{ verification.user.username }}</h1>
+        <p class="page-subtitle" style="margin:0.25rem 0 0;">
+          {{ verification.user.get_full_name|default:"—" }} · {{ verification.user.email|default:"No email" }}
+        </p>
+      </div>
       <span class="table__chip table__chip--{{ verification.status|lower }}">{{ verification.get_status_display }}</span>
     </div>
 
+    <h2 class="section-title">Identity &amp; Contact (Step 1)</h2>
     <dl class="detail-grid">
-      <div><dt>National ID</dt><dd>{{ verification.national_id }}</dd></div>
-      <div><dt>Chief Phone</dt><dd>{{ verification.chief_phone }}</dd></div>
-      <div class="span-2"><dt>Property Address</dt><dd>{{ verification.property_address }}</dd></div>
-      <div><dt>Submitted</dt><dd>{{ verification.submitted_at|date:"Y-m-d H:i" }}</dd></div>
-      <div><dt>Last Updated</dt><dd>{{ verification.updated_at|date:"Y-m-d H:i" }}</dd></div>
+      <div><dt>National ID</dt><dd>{{ verification.national_id|default:"—" }}</dd></div>
+      <div><dt>Owner Phone</dt><dd>{{ verification.user.phone|default:"—" }}</dd></div>
+      <div><dt>Area Chief Phone</dt><dd>{{ verification.chief_phone|default:"—" }}</dd></div>
+      <div><dt>Terms Accepted</dt><dd>{% if verification.terms_accepted %}Yes{% else %}No{% endif %}</dd></div>
     </dl>
 
-    <div class="detail-grid" style="margin-top:1.25rem;">
+    <h2 class="section-title" style="margin-top:1.25rem;">Property, Payout &amp; Agent (Step 2)</h2>
+    <dl class="detail-grid">
+      <div class="span-2"><dt>Town / Area</dt><dd>{{ verification.property_address|default:"—" }}</dd></div>
+      <div><dt>Payment Method</dt><dd>{{ verification.user.get_payment_method_display|default:"—" }}</dd></div>
+      <div><dt>Paybill / Till Number</dt><dd>{{ verification.user.payment_number|default:"—" }}</dd></div>
+      <div class="span-2"><dt>Payment Account Name</dt><dd>{{ verification.user.payment_account_name|default:"—" }}</dd></div>
+      <div><dt>Managed by Agent</dt><dd>{% if verification.user.uses_agent %}Yes{% else %}No{% endif %}</dd></div>
+      <div><dt>Agent Name</dt><dd>{{ verification.user.agent_name|default:"—" }}</dd></div>
+      <div><dt>Agent Phone</dt><dd>{{ verification.user.agent_phone|default:"—" }}</dd></div>
+    </dl>
+
+    <h2 class="section-title" style="margin-top:1.25rem;">Documents (Steps 1 &amp; 3)</h2>
+    <div class="detail-grid">
       <div class="doc-card">
-        <div class="doc-card__label">Title Deed</div>
+        <div class="doc-card__label">National ID Card</div>
+        {% if verification.id_card_document %}
+          <a href="{{ verification.id_card_document.url }}" target="_blank" rel="noopener" class="doc-card__link">Open document ↗</a>
+        {% else %}
+          <span class="doc-card__missing">Missing</span>
+        {% endif %}
+      </div>
+      <div class="doc-card">
+        <div class="doc-card__label">Title Deed / Land Search</div>
         {% if verification.title_deed_document %}
-          <a href="{{ verification.title_deed_document.url }}" target="_blank" class="doc-card__link">Open document ↗</a>
+          <a href="{{ verification.title_deed_document.url }}" target="_blank" rel="noopener" class="doc-card__link">Open document ↗</a>
         {% else %}
           <span class="doc-card__missing">Missing</span>
         {% endif %}
@@ -31,21 +56,38 @@
       <div class="doc-card">
         <div class="doc-card__label">House Document</div>
         {% if verification.house_document %}
-          <a href="{{ verification.house_document.url }}" target="_blank" class="doc-card__link">Open document ↗</a>
+          <a href="{{ verification.house_document.url }}" target="_blank" rel="noopener" class="doc-card__link">Open document ↗</a>
         {% else %}
           <span class="doc-card__missing">Missing</span>
         {% endif %}
       </div>
     </div>
 
-    <div class="action-row">
+    <h2 class="section-title" style="margin-top:1.25rem;">Signature &amp; Audit Trail (Step 3)</h2>
+    <dl class="detail-grid">
+      <div><dt>Signed Full Name</dt><dd>{{ verification.signed_full_name|default:"—" }}</dd></div>
+      <div><dt>Signed At</dt><dd>{{ verification.terms_signed_at|date:"Y-m-d H:i"|default:"—" }}</dd></div>
+      <div><dt>Submitted</dt><dd>{{ verification.submitted_at|date:"Y-m-d H:i"|default:"—" }}</dd></div>
+      <div><dt>Last Updated</dt><dd>{{ verification.updated_at|date:"Y-m-d H:i"|default:"—" }}</dd></div>
+      {% if verification.reviewed_by %}
+        <div><dt>Reviewed By</dt><dd>{{ verification.reviewed_by.username }}</dd></div>
+      {% endif %}
+      {% if verification.rejection_reason %}
+        <div class="span-2"><dt>Rejection Reason</dt><dd>{{ verification.rejection_reason }}</dd></div>
+      {% endif %}
+    </dl>
+
+    <div class="action-row" style="margin-top:1.5rem;flex-wrap:wrap;gap:0.75rem;">
       <form method="post" action="{% url 'administration:approve_verification' verification.pk %}">
         {% csrf_token %}
         <button type="submit" class="btn btn--success">Approve</button>
       </form>
+
       <form method="post" action="{% url 'administration:reject_verification' verification.pk %}"
-            data-confirm="Reject this verification?">
+            data-confirm="Reject this verification?" style="display:flex;gap:0.5rem;align-items:center;flex:1;min-width:18rem;">
         {% csrf_token %}
+        <input type="text" name="rejection_reason" class="form-control"
+               placeholder="Optional reason for rejection (e.g. blurry ID, mismatching name)">
         <button type="submit" class="btn btn--danger">Reject</button>
       </form>
     </div>

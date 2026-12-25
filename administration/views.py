@@ -154,8 +154,12 @@ def approve_verification(request, pk):
     verification = get_object_or_404(
         OwnerVerification.objects.select_related("user"), pk=pk
     )
+    update_fields = ["status", "updated_at"]
     verification.status = OwnerVerification.Status.VERIFIED
-    verification.save(update_fields=["status", "updated_at"])
+    if _has_field(OwnerVerification, "reviewed_by"):
+        verification.reviewed_by = request.user
+        update_fields.append("reviewed_by")
+    verification.save(update_fields=update_fields)
 
     user = verification.user
     if not user.is_document_verified:
@@ -176,8 +180,16 @@ def reject_verification(request, pk):
     verification = get_object_or_404(
         OwnerVerification.objects.select_related("user"), pk=pk
     )
+    reason = (request.POST.get("rejection_reason") or "").strip()
+    update_fields = ["status", "updated_at"]
     verification.status = OwnerVerification.Status.REJECTED
-    verification.save(update_fields=["status", "updated_at"])
+    if _has_field(OwnerVerification, "rejection_reason") and reason:
+        verification.rejection_reason = reason
+        update_fields.append("rejection_reason")
+    if _has_field(OwnerVerification, "reviewed_by"):
+        verification.reviewed_by = request.user
+        update_fields.append("reviewed_by")
+    verification.save(update_fields=update_fields)
 
     user = verification.user
     if user.is_document_verified:
