@@ -21,7 +21,9 @@
     <div class="card">
       <div class="card__body">
         <h2 class="section-title">{{ plan.name }}</h2>
-        <p class="page-subtitle" style="margin-bottom:0.75rem;">{{ plan.max_listings }} listing(s) allowed · {{ plan.duration_days }} days</p>
+        <p class="page-subtitle" style="margin-bottom:0.75rem;">
+          {{ plan.max_listings }} listing(s) allowed &middot; {{ plan.duration_days }} days
+        </p>
         <div class="stat__value" style="margin-bottom:1rem;">KES {{ plan.price_kes|floatformat:0 }}</div>
         <form method="post" action="{% url 'dashboard:subscription_pay' %}">
           {% csrf_token %}

@@ -29,7 +29,14 @@
             <div><dt>Bedrooms / Bathrooms</dt><dd>{{ property.bedrooms }} / {{ property.bathrooms }}</dd></div>
             <div><dt>Availability</dt><dd>{{ property.get_availability_display }}</dd></div>
             <div class="span-2"><dt>Description</dt><dd>{{ property.description }}</dd></div>
-            <div class="span-2"><dt>Amenities</dt><dd>{% if property.amenities %}{{ property.amenities }}{% else %}—{% endif %}</dd></div>
+            <div class="span-2"><dt>Amenities</dt>
+              <dd>
+                {% if property.amenity_labels %}
+                  {{ property.amenity_labels|join:", " }}
+                {% else %}—{% endif %}
+              </dd>
+            </div>
+            <div><dt>Owner</dt><dd>{{ property.owner.username }}</dd></div>
           </dl>
 
           {% if property.images.all %}

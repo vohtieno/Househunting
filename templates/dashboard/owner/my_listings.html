@@ -24,6 +24,13 @@
   <a href="{% url 'dashboard:listings' %}" class="btn btn--outline">Reset</a>
 </form>
 
+{% for p in properties %}{% if p.is_locked %}
+  <div class="message message--warning" style="margin-bottom:1rem;">
+    Some listings are locked because you exceeded your plan quota.
+    <a href="{% url 'dashboard:subscription' %}" style="font-weight:600;text-decoration:underline;">Upgrade</a> to unlock them.
+  </div>
+{% endif %}{% endfor %}
+
 {% if properties %}
   <div class="card">
     <div class="table-wrap">
@@ -43,7 +50,10 @@
               <td><a href="{% url 'properties:manage' p.pk %}" class="table__title">{{ p.title }}</a></td>
               <td>{{ p.town_area }}, {{ p.county }}</td>
               <td class="num">{{ p.rent_kes|floatformat:0 }}</td>
-              <td><span class="table__chip table__chip--{{ p.moderation_status|lower }}">{{ p.get_moderation_status_display }}</span></td>
+              <td>
+                <span class="table__chip table__chip--{{ p.moderation_status|lower }}">{{ p.get_moderation_status_display }}</span>
+                {% if p.is_locked %}<span class="badge badge--danger">Locked</span>{% endif %}
+              </td>
               <td class="actions">
                 <div class="table__actions">
                   <a href="{% url 'properties:edit' p.pk %}" class="btn btn--outline btn--sm">Edit</a>

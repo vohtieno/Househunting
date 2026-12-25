@@ -32,7 +32,6 @@
   max-height: 280px;
 }
 
-/* KPI blocks (kept for compatibility) */
 .analytics-section { margin-bottom: 1rem; }
 .analytics-kpi {
   display: flex;

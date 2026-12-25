@@ -1,8 +1,7 @@
 /* ============================================================
    Househunting — Administration: BASE
    Tokens, reset, header, buttons, layout, headings, messages,
-   cards, tables, badges, detail grids, forms, pagination,
-   header icon buttons.
+   cards, tables, badges, detail grids, forms, pagination.
    ============================================================ */
 
 :root {
@@ -86,27 +85,26 @@ a { color: inherit; text-decoration: none; }
 .admin-header__left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .admin-header__right { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
 
-.admin-brand { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }
-.admin-brand__badge {
-  height: 2rem; width: 2rem; border-radius: 0.5rem;
-  background: var(--slate-900); color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; flex-shrink: 0;
-}
-.admin-brand__text { line-height: 1.15; min-width: 0; }
+.admin-brand { display: flex; align-items: center; min-width: 0; }
 .admin-brand__title {
-  display: block; font-size: 0.875rem; font-weight: 700;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.admin-brand__subtitle {
-  display: block; font-size: 0.625rem; text-transform: uppercase;
-  letter-spacing: 0.08em; color: var(--slate-400); white-space: nowrap;
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--slate-900);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 a.admin-header__user {
-  display: none; align-items: center; gap: 0.5rem;
-  font-size: 0.75rem; color: var(--slate-600);
-  padding: 0.25rem 0.5rem; border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--slate-600);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
   transition: background 0.15s;
 }
 a.admin-header__user:hover { background: var(--slate-100); }
@@ -116,13 +114,21 @@ a.admin-header__user.is-active { background: var(--slate-100); color: var(--slat
   background: var(--slate-900); color: #fff;
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+  flex-shrink: 0;
 }
 .admin-header__user-name {
-  font-weight: 600; max-width: 8rem;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-weight: 600;
+  max-width: 8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Header icon button (notifications bell) */
+@media (max-width: 480px) {
+  .admin-header__user-name { display: none; }
+}
+
+/* Header icon button (bell) */
 
 .admin-header__icon-btn {
   position: relative;
@@ -168,7 +174,6 @@ a.admin-header__user.is-active { background: var(--slate-100); color: var(--slat
 
 @media (min-width: 640px) {
   .admin-header { padding: 0 1.5rem; }
-  a.admin-header__user { display: flex; }
 }
 
 /* ============================================================

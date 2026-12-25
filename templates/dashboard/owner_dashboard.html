@@ -1,5 +1,9 @@
 {% extends "dashboard/owner/base.html" %}
+{% load static %}
 {% block title %}Dashboard{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
+{% endblock %}
 
 {% block content %}
 <div class="page-head">
@@ -95,10 +99,26 @@
       <div class="stat__value stat__value--amber">{{ pending_count }}</div>
     </div>
     <div class="stat">
-      <div class="stat__label">Inquiries</div>
-      <div class="stat__value">{{ inquiries_count }}</div>
+      <div class="stat__label">Listing Limit</div>
+      <div class="stat__value">{{ listing_limit }}</div>
     </div>
   </div>
+
+  {% if not subscription_active %}
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="card__body">
+        <div class="detail-header">
+          <div>
+            <h2 class="section-title" style="margin:0;">Free tier</h2>
+            <p class="page-subtitle" style="margin:0;">
+              You can keep {{ listing_limit }} active listing(s). Upgrade to add more.
+            </p>
+          </div>
+          <a href="{% url 'dashboard:subscription' %}" class="btn btn--dark">Upgrade</a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
 
   <div class="card-grid">
     <div class="card">
@@ -110,7 +130,10 @@
               {% for p in properties|slice:":5" %}
                 <tr>
                   <td><a href="{% url 'properties:manage' p.pk %}" class="table__title">{{ p.title|truncatechars:28 }}</a></td>
-                  <td class="num"><span class="table__chip table__chip--{{ p.moderation_status|lower }}">{{ p.get_moderation_status_display }}</span></td>
+                  <td class="num">
+                    <span class="table__chip table__chip--{{ p.moderation_status|lower }}">{{ p.get_moderation_status_display }}</span>
+                    {% if p.is_locked %}<span class="badge badge--danger">Locked</span>{% endif %}
+                  </td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -128,6 +151,7 @@
           <a href="{% url 'properties:add' %}" class="btn btn--dark">Add new property</a>
           <a href="{% url 'dashboard:listings' %}" class="btn btn--outline">View all listings</a>
           <a href="{% url 'dashboard:inquiries' %}" class="btn btn--outline">View inquiries</a>
+          <a href="{% url 'dashboard:subscription' %}" class="btn btn--outline">Manage subscription</a>
         </div>
       </div>
     </div>

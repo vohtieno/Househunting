@@ -5,11 +5,11 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">Account Settings</h1>
-    <p class="page-subtitle">Update your contact details.</p>
+    <p class="page-subtitle">Update your contact details and payment information.</p>
   </div>
 </div>
 
-<div class="card" style="max-width:44rem;">
+<div class="card" style="max-width:48rem;">
   <div class="card__body">
     <form method="post" class="form-stack">
       {% csrf_token %}
@@ -42,6 +42,40 @@
         <input type="email" value="{{ owner.email }}" class="form-control" disabled>
         <div class="helptext">Contact support to change your email.</div>
       </div>
+
+      <h2 class="section-title" style="margin-top:1rem;">Payment method</h2>
+      <dl class="detail-grid">
+        <div>
+          <dt>Method</dt>
+          <dd>{{ owner.get_payment_method_display|default:"—" }}</dd>
+        </div>
+        <div>
+          <dt>Number</dt>
+          <dd>{{ owner.payment_number|default:"—" }}</dd>
+        </div>
+        <div class="span-2">
+          <dt>Account name</dt>
+          <dd>{{ owner.payment_account_name|default:"—" }}</dd>
+        </div>
+      </dl>
+
+      <h2 class="section-title" style="margin-top:1rem;">Agent</h2>
+      <dl class="detail-grid">
+        <div>
+          <dt>Managed by agent</dt>
+          <dd>{% if owner.uses_agent %}Yes{% else %}No{% endif %}</dd>
+        </div>
+        {% if owner.uses_agent %}
+          <div>
+            <dt>Agent name</dt>
+            <dd>{{ owner.agent_name|default:"—" }}</dd>
+          </div>
+          <div>
+            <dt>Agent phone</dt>
+            <dd>{{ owner.agent_phone|default:"—" }}</dd>
+          </div>
+        {% endif %}
+      </dl>
 
       <div class="action-row" style="margin-top:0;">
         <a href="{% url 'dashboard:home' %}" class="btn btn--outline">Cancel</a>

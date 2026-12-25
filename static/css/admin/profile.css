@@ -22,19 +22,7 @@
   text-transform: uppercase;
   flex-shrink: 0;
 }
-.profile-hero__name {
-  font-size: 1rem;
-  font-weight: 700;
-  margin: 0;
-}
-.profile-hero__email {
-  font-size: 0.75rem;
-  color: var(--slate-500);
-  margin: 0;
-}
+.profile-hero__name { font-size: 1rem; font-weight: 700; margin: 0; }
+.profile-hero__email { font-size: 0.75rem; color: var(--slate-500); margin: 0; }
 
-.profile-quicklinks {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
+.profile-quicklinks { display: flex; flex-direction: column; gap: 0.25rem; }

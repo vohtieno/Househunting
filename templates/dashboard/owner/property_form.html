@@ -1,5 +1,7 @@
 {% extends "dashboard/owner/base.html" %}
+{% load static %}
 {% block title %}{% if is_edit %}Edit Property{% else %}Add Property{% endif %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/admin/properties.css' %}">{% endblock %}
 
 {% block content %}
 <a href="{% url 'dashboard:listings' %}" class="back-link">&larr; Back to listings</a>
@@ -16,12 +18,23 @@
       {% endif %}
 
       {% for field in form %}
-        <div class="form-row">
-          {{ field.label_tag }}
-          {{ field }}
-          {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
-          {{ field.errors }}
-        </div>
+        {% if field.name == "amenities" %}
+          <div class="form-row">
+            <label>Amenities</label>
+            <div class="amenity-grid">
+              {% for cb in field %}
+                <label class="amenity-option">{{ cb.tag }} {{ cb.choice_label }}</label>
+              {% endfor %}
+            </div>
+          </div>
+        {% else %}
+          <div class="form-row">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
+            {{ field.errors }}
+          </div>
+        {% endif %}
       {% endfor %}
 
       <div class="form-row">

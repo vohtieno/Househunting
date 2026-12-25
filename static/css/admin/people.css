@@ -2,15 +2,8 @@
    People — users & inquiries
    ============================================================ */
 
-.user-cell {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.user-cell__name {
-  font-weight: 600;
-  color: var(--slate-800);
-}
+.user-cell { display: flex; align-items: center; gap: 0.5rem; }
+.user-cell__name { font-weight: 600; color: var(--slate-800); }
 
 .inquiry-message {
   font-size: 0.75rem;

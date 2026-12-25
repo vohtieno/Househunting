@@ -1,5 +1,7 @@
 {% extends "dashboard/owner/base.html" %}
+{% load static %}
 {% block title %}{{ property.title }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/admin/properties.css' %}">{% endblock %}
 
 {% block content %}
 <a href="{% url 'dashboard:listings' %}" class="back-link">&larr; Back to listings</a>
@@ -14,6 +16,13 @@
       <span class="table__chip table__chip--{{ property.moderation_status|lower }}">{{ property.get_moderation_status_display }}</span>
     </div>
 
+    {% if property.is_locked %}
+      <div class="message message--warning" style="margin-bottom:1rem;">
+        This listing is locked due to your plan quota.
+        <a href="{% url 'dashboard:subscription' %}" style="font-weight:600;text-decoration:underline;">Upgrade</a> to unlock.
+      </div>
+    {% endif %}
+
     <dl class="detail-grid">
       <div><dt>Type</dt><dd>{{ property.get_property_type_display }}</dd></div>
       <div><dt>Rent</dt><dd>KES {{ property.rent_kes|floatformat:0 }}</dd></div>
@@ -22,7 +31,13 @@
       <div><dt>Availability</dt><dd>{{ property.get_availability_display }}</dd></div>
       <div><dt>Featured</dt><dd>{% if property.is_featured %}Yes{% else %}No{% endif %}</dd></div>
       <div class="span-2"><dt>Description</dt><dd>{{ property.description }}</dd></div>
-      <div class="span-2"><dt>Amenities</dt><dd>{% if property.amenities %}{{ property.amenities }}{% else %}—{% endif %}</dd></div>
+      <div class="span-2"><dt>Amenities</dt>
+        <dd>
+          {% if property.amenity_labels %}
+            {{ property.amenity_labels|join:", " }}
+          {% else %}—{% endif %}
+        </dd>
+      </div>
     </dl>
 
     {% if property.images.all %}
