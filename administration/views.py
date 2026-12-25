@@ -154,6 +154,48 @@ def approve_verification(request, pk):
     verification = get_object_or_404(
         OwnerVerification.objects.select_related("user"), pk=pk
     )
+
+    docs = list(OwnerPropertyDoc.objects.filter(owner=verification.user))
+
+    # Block if any property document is still pending
+    pending_docs = [d for d in docs if d.status == OwnerPropertyDoc.Status.PENDING]
+    if pending_docs:
+        messages.error(
+            request,
+            "Check on the documents and approve or reject each one first. "
+            f"{len(pending_docs)} pending document(s) left.",
+        )
+        return redirect(
+            request.POST.get("next")
+            or reverse("administration:verification_detail", args=[pk])
+        )
+
+    # Block if any property document was rejected — the account must be rejected too
+    rejected_docs = [d for d in docs if d.status == OwnerPropertyDoc.Status.REJECTED]
+    if rejected_docs:
+        messages.error(
+            request,
+            "Cannot approve this account — at least one property document is rejected. "
+            "The whole account must be rejected.",
+        )
+        return redirect(
+            request.POST.get("next")
+            or reverse("administration:verification_detail", args=[pk])
+        )
+
+    # All documents must be VERIFIED
+    if docs and not all(
+        d.is_verified and d.status == OwnerPropertyDoc.Status.VERIFIED for d in docs
+    ):
+        messages.error(
+            request,
+            "All property documents must be approved before the account can be verified.",
+        )
+        return redirect(
+            request.POST.get("next")
+            or reverse("administration:verification_detail", args=[pk])
+        )
+
     update_fields = ["status", "updated_at"]
     verification.status = OwnerVerification.Status.VERIFIED
     if _has_field(OwnerVerification, "reviewed_by"):
@@ -207,24 +249,41 @@ def reject_verification(request, pk):
 @require_POST
 @transaction.atomic
 def verify_property_doc(request, pk):
-    """Approve or reject a single OwnerPropertyDoc."""
-    doc = get_object_or_404(OwnerPropertyDoc, pk=pk)
+    """Approve or reject a single OwnerPropertyDoc.
+
+    Rejecting any document rejects the whole account.
+    """
+    doc = get_object_or_404(
+        OwnerPropertyDoc.objects.select_related("owner"), pk=pk
+    )
     action = request.POST.get("action")
+    verification = getattr(doc.owner, "owner_verification", None)
 
     if action == "approve":
         doc.status = OwnerPropertyDoc.Status.VERIFIED
         doc.is_verified = True
+        doc.save(update_fields=["status", "is_verified", "updated_at"])
+        messages.success(request, f"'{doc.property_label}' approved.")
+
     elif action == "reject":
         doc.status = OwnerPropertyDoc.Status.REJECTED
         doc.is_verified = False
-    doc.save(update_fields=["status", "is_verified", "updated_at"])
+        doc.save(update_fields=["status", "is_verified", "updated_at"])
 
-    messages.success(
-        request,
-        f"Property '{doc.property_label}' marked as {doc.get_status_display()}.",
-    )
+        if verification:
+            verification.status = OwnerVerification.Status.REJECTED
+            verification.save(update_fields=["status", "updated_at"])
+        if doc.owner.is_document_verified:
+            doc.owner.is_document_verified = False
+            doc.owner.save(update_fields=["is_document_verified"])
 
-    verification = getattr(doc.owner, "owner_verification", None)
+        messages.error(
+            request,
+            f"'{doc.property_label}' rejected. The whole account has been rejected.",
+        )
+    else:
+        messages.error(request, "Unknown action.")
+
     if verification:
         return redirect(
             reverse("administration:verification_detail", args=[verification.pk])
@@ -565,8 +624,6 @@ def payment_detail(request, pk):
 # ---------------------------------------------------------------------------
 
 def _plan_form_class():
-    """Build a ModelForm for SubscriptionPlan using whatever fields exist."""
-
     class PlanForm(forms.ModelForm):
         class Meta:
             model = SubscriptionPlan

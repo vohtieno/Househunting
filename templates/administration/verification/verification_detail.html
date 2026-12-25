@@ -60,8 +60,13 @@
     </div>
 
     <h2 class="section-title" style="margin-top:1.25rem;">Verified Properties (Step 3)</h2>
+
     {% with docs=verification.user.property_docs.all %}
       {% if docs %}
+        <div class="message message--info" style="margin-bottom:1rem;">
+          Approve or reject each property document individually. All documents must be
+          approved before the account can be verified. Rejecting any document rejects the whole account.
+        </div>
         <div class="card-stack">
           {% for doc in docs %}
             <div class="doc-card">
@@ -116,7 +121,9 @@
     <div class="action-row" style="margin-top:1.5rem;flex-wrap:wrap;gap:0.75rem;">
       <form method="post" action="{% url 'administration:approve_verification' verification.pk %}">
         {% csrf_token %}
-        <button type="submit" class="btn btn--success">Approve Account</button>
+        <button type="submit" class="btn btn--success">
+          {% if verification.status == "PENDING" %}Approve Account{% else %}Re-Approve Account{% endif %}
+        </button>
       </form>
       <form method="post" action="{% url 'administration:reject_verification' verification.pk %}"
             data-confirm="Reject this verification?"
