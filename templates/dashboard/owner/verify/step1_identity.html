@@ -1,0 +1,281 @@
+{% extends "dashboard/owner/base.html" %}
+{% load static %}
+{% block title %}Verification · Step 1 of 3{% endblock %}
+
+{% block extra_css %}
+<style>
+  .terms-scroll {
+    max-height: 22rem;
+    overflow-y: auto;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius);
+    background: var(--slate-50);
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: var(--slate-700);
+  }
+  .terms-scroll h3 {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--slate-900);
+    margin: 1rem 0 0.375rem;
+  }
+  .terms-scroll h3:first-child { margin-top: 0; }
+  .terms-scroll p { margin: 0 0 0.5rem; }
+  .terms-scroll ul { margin: 0 0 0.5rem; padding-left: 1.125rem; }
+  .terms-scroll li { margin-bottom: 0.25rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Verification — Step 1 of 3</h1>
+    <p class="page-subtitle">Read the Terms &amp; Services, then enter your National ID, upload your ID card, and add phone numbers.</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:46rem;">
+  <div class="card__body">
+    <form method="post" enctype="multipart/form-data" class="form-stack">
+      {% csrf_token %}
+
+      <h2 class="section-title">Terms of Service &amp; Owner Agreement</h2>
+
+      <div class="terms-scroll" tabindex="0" aria-label="Terms of Service">
+        <h3>1. Introduction and Acceptance</h3>
+        <p>
+          These Terms of Service (the "Agreement") govern your use of Househunting (the "Platform"),
+          including the owner dashboard, property listing tools, subscription services, and any
+          communication with tenants or the Househunting administration team. By creating an owner
+          account, ticking the acceptance box, and submitting verification documents, you ("Owner",
+          "you") agree to be bound by this Agreement in its entirety, together with our Privacy
+          Policy and any additional policies we may publish from time to time.
+        </p>
+        <p>
+          If you do not agree with any part of this Agreement, you must not submit the verification
+          form and must not list any property on the Platform.
+        </p>
+
+        <h3>2. Definitions</h3>
+        <ul>
+          <li><strong>Platform</strong> means the Househunting website, mobile interfaces, dashboards, APIs, and associated services.</li>
+          <li><strong>Owner</strong> means any user registered with the "House Owner" role who lists or manages property on the Platform.</li>
+          <li><strong>Tenant</strong> means any user registered as a customer or tenant who searches for, communicates about, or books a property.</li>
+          <li><strong>Property</strong> means any residential or commercial unit that an Owner lists on the Platform.</li>
+          <li><strong>Subscription</strong> means a paid plan that unlocks an increased listing allowance for a defined duration.</li>
+          <li><strong>Agent</strong> means any third party authorised by the Owner to manage or represent the Property.</li>
+          <li><strong>Content</strong> means any text, images, documents, prices, amenities, or other data uploaded by an Owner.</li>
+        </ul>
+
+        <h3>3. Eligibility</h3>
+        <p>
+          To register as an Owner you must be at least eighteen (18) years old and have the legal
+          capacity to enter into binding contracts under Kenyan law. You confirm that you are the
+          registered owner of the Property, or that you have been legally authorised (as a guardian,
+          executor, agent, company director, or other representative) to list the Property on the
+          owner's behalf. If you list on behalf of a company or organisation, you confirm you have
+          authority to bind that entity to this Agreement.
+        </p>
+
+        <h3>4. Account Registration and Security</h3>
+        <p>
+          You agree to provide accurate, current, and complete information during registration and
+          to keep that information up to date. You are responsible for safeguarding your login
+          credentials and for all activity that occurs under your account. Notify Househunting
+          immediately if you suspect unauthorised access. Househunting may suspend or terminate
+          accounts that contain false, misleading, or incomplete information.
+        </p>
+
+        <h3>5. Owner Verification</h3>
+        <p>
+          Before you can list a Property, you must complete Househunting's owner verification
+          process. Verification requires, at minimum:
+        </p>
+        <ul>
+          <li>Your National ID number and a legible copy of your National ID card;</li>
+          <li>Your phone number and the phone number of the area Chief;</li>
+          <li>The Property's town or area location;</li>
+          <li>Payment details (M-Pesa Paybill or Till number and account name) that tenants will use to pay you;</li>
+          <li>Disclosure of whether the Property is managed by an agent, and if so, the agent's name and phone number;</li>
+          <li>A copy of the Title Deed or an official land search confirming ownership;</li>
+          <li>A supporting house ownership, building, or utility document;</li>
+          <li>A digital signature confirming acceptance of this Agreement.</li>
+        </ul>
+        <p>
+          You agree that the documents you submit are genuine and belong to you or to the Property
+          being listed. Househunting may verify these documents with the relevant authorities or
+          third parties. Submission of false or forged documents is grounds for immediate account
+          termination, removal of all listings, and referral to law enforcement where appropriate.
+        </p>
+
+        <h3>6. Owner Responsibilities</h3>
+        <p>
+          As an Owner you agree to:
+        </p>
+        <ul>
+          <li>Provide accurate, complete, and up-to-date information for every Property you list, including rent, deposit, size, amenities, availability, and photographs.</li>
+          <li>Respond to tenant inquiries in good faith and within a reasonable time.</li>
+          <li>Honour the terms agreed with any tenant who books through the Platform.</li>
+          <li>Refrain from listing the same Property more than once, and from listing Properties that are unavailable or do not exist.</li>
+          <li>Ensure your Property complies with all applicable Kenyan laws, including rental, tenancy, safety, sanitation, and taxation requirements.</li>
+          <li>Disclose, in the verification form, any agent who manages the Property, and keep that information current.</li>
+          <li>Cooperate with Househunting's administration during investigations, disputes, or fraud reviews.</li>
+        </ul>
+
+        <h3>7. Prohibited Content and Conduct</h3>
+        <p>
+          You must not use the Platform to:
+        </p>
+        <ul>
+          <li>Post discriminatory, hateful, obscene, or misleading content;</li>
+          <li>Advertise Properties that do not exist or that you do not own or represent;</li>
+          <li>Impersonate another person or misrepresent your relationship to a Property;</li>
+          <li>Circumvent verification, moderation, or subscription requirements;</li>
+          <li>Attempt to interfere with the Platform's normal operation, security, or integrity;</li>
+          <li>Solicit tenants through channels outside the Platform in a manner that breaches this Agreement.</li>
+        </ul>
+
+        <h3>8. Moderation and Listing Review</h3>
+        <p>
+          Every Property submitted by an Owner is subject to review by Househunting's moderation
+          team. Listings may be marked Pending, Approved, Rejected, or Flagged. Househunting
+          reserves the right to reject or remove any listing that violates this Agreement, contains
+          misleading information, breaches Kenyan law, or is otherwise inappropriate for the
+          Platform. Rejection does not entitle you to a refund of any subscription fees paid.
+        </p>
+
+        <h3>9. Subscriptions and Payment</h3>
+        <p>
+          Owners receive a limited free tier that allows a single active listing. Additional active
+          listings require a paid subscription plan. Subscriptions are billed via M-Pesa through
+          the payment details specified at checkout. Once a subscription is paid it activates for
+          the duration indicated at checkout. Mid-cycle downgrades are not permitted; owners may
+          only upgrade to a higher-tier plan during an active subscription. Refunds are provided
+          only in cases of duplicate charges or a genuine system error. Subscription fees are not
+          refundable for rejected listings or for early termination by the Owner.
+        </p>
+
+        <h3>10. Fees Collected from Tenants</h3>
+        <p>
+          All rent, deposits, and other fees owed by tenants are paid directly to the Owner through
+          the Paybill or Till details provided by the Owner. Househunting is not a party to the
+          rental agreement, does not hold tenant funds, and is not liable for any disputes about
+          payment, refunds, deposit deductions, or refundable balances between an Owner and a
+          Tenant.
+        </p>
+
+        <h3>11. Privacy and Data Protection</h3>
+        <p>
+          Househunting collects and processes personal data — including your name, contact details,
+          National ID, title deed, photographs, and payment information — solely to operate the
+          Platform, verify ownership, moderate listings, prevent fraud, and comply with legal
+          obligations. We process this data in accordance with the Kenya Data Protection Act
+          (2019). You consent to the storage and processing of your verification documents for
+          the purpose of reviewing your ownership claim. We will never sell your personal data to
+          third parties.
+        </p>
+
+        <h3>12. Third-Party Services</h3>
+        <p>
+          Househunting uses third-party providers for hosting, M-Pesa payment processing, email
+          delivery, and analytics. Those providers process the minimum information necessary to
+          deliver their services. Househunting is not responsible for the availability, accuracy,
+          or practices of any third-party service.
+        </p>
+
+        <h3>13. Termination</h3>
+        <p>
+          You may delete your account at any time from the settings page. Househunting may suspend
+          or terminate your account if you breach this Agreement, submit fraudulent documents,
+          repeatedly violate moderation rules, or engage in conduct harmful to tenants or to the
+          Platform. On termination, all active listings will be removed and no refund of
+          subscription fees will be issued.
+        </p>
+
+        <h3>14. Disclaimers and Limitation of Liability</h3>
+        <p>
+          Househunting is a listing platform only. We do not guarantee that any Owner will find a
+          tenant, or that any Tenant will rent a Property, or that any Property will be listed for
+          a specific period. The Platform is provided "as is" without warranties of any kind,
+          express or implied. To the maximum extent permitted by law, Househunting is not liable
+          for direct, indirect, incidental, special, or consequential damages arising out of or in
+          connection with your use of the Platform.
+        </p>
+
+        <h3>15. Indemnification</h3>
+        <p>
+          You agree to indemnify and hold harmless Househunting, its directors, employees, and
+          agents against all claims, damages, liabilities, and expenses arising out of your breach
+          of this Agreement, your listings, your dealings with tenants, or your violation of any
+          law.
+        </p>
+
+        <h3>16. Changes to These Terms</h3>
+        <p>
+          Househunting may update these Terms from time to time. When we make material changes we
+          will notify Owners by email or through the dashboard. Continued use of the Platform
+          after a change takes effect constitutes acceptance of the updated Terms.
+        </p>
+
+        <h3>17. Governing Law and Dispute Resolution</h3>
+        <p>
+          This Agreement is governed by the laws of the Republic of Kenya. Any dispute arising
+          from or in relation to this Agreement shall first be addressed through good-faith
+          negotiations between the parties; failing which the matter shall be subject to the
+          exclusive jurisdiction of the courts of Kenya.
+        </p>
+
+        <h3>18. Contact</h3>
+        <p>
+          Questions about these Terms may be sent to support@househunting.local or through the
+          contact details on the Platform.
+        </p>
+      </div>
+
+      <label class="settings-toggle">
+        <input type="checkbox" name="terms_agree" value="yes" required>
+        I have read and agree to the Terms of Service &amp; Owner Agreement above.
+      </label>
+
+      <h2 class="section-title" style="margin-top:1rem;">National ID</h2>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="id_national_id">National ID number</label>
+          <input id="id_national_id" name="national_id" type="text" required
+                 value="{{ state.national_id|default:'' }}"
+                 placeholder="12345678" class="form-control">
+        </div>
+        <div class="form-row">
+          <label for="id_card_document">ID card upload</label>
+          <input id="id_card_document" name="id_card_document" type="file"
+                 accept=".pdf,.jpg,.jpeg,.png" class="form-control">
+          <div class="helptext">PDF, JPG, or PNG, max 10 MB.</div>
+        </div>
+      </div>
+
+      <h2 class="section-title" style="margin-top:1rem;">Phone numbers</h2>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="id_owner_phone">Your phone</label>
+          <input id="id_owner_phone" name="owner_phone" type="tel" required
+                 value="{{ state.owner_phone|default:'' }}"
+                 placeholder="0712345678" class="form-control">
+        </div>
+        <div class="form-row">
+          <label for="id_chief_phone">Area Chief's phone</label>
+          <input id="id_chief_phone" name="chief_phone" type="tel" required
+                 value="{{ state.chief_phone|default:'' }}"
+                 placeholder="0712345678" class="form-control">
+        </div>
+      </div>
+
+      <div class="action-row" style="margin-top:0;">
+        <a href="{% url 'dashboard:home' %}" class="btn btn--outline">Cancel</a>
+        <button type="submit" class="btn btn--dark">Continue to Step 2</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

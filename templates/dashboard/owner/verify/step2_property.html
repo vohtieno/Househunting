@@ -1,0 +1,86 @@
+{% extends "dashboard/owner/base.html" %}
+{% block title %}Verification · Step 2 of 3{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Verification — Step 2 of 3</h1>
+    <p class="page-subtitle">Property location, payment details, and agent.</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:44rem;">
+  <div class="card__body">
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+
+      <h2 class="section-title">Property</h2>
+      <div class="form-row">
+        <label for="id_property_address">Town / Area</label>
+        <input id="id_property_address" name="property_address" type="text" required
+               value="{{ state.property_address|default:'' }}"
+               placeholder="Njoro, Nakuru" class="form-control">
+      </div>
+
+      <h2 class="section-title" style="margin-top:1rem;">Payment details (how tenants pay you)</h2>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="id_payment_method">Method</label>
+          <select id="id_payment_method" name="payment_method" required class="form-control">
+            <option value="">Choose…</option>
+            <option value="PAYBILL" {% if state.payment_method == "PAYBILL" %}selected{% endif %}>M-Pesa Paybill</option>
+            <option value="TILL" {% if state.payment_method == "TILL" %}selected{% endif %}>M-Pesa Till</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="id_payment_number">Paybill / Till number</label>
+          <input id="id_payment_number" name="payment_number" type="text" required
+                 value="{{ state.payment_number|default:'' }}" class="form-control">
+        </div>
+        <div class="form-row" style="grid-column: 1 / -1;">
+          <label for="id_payment_account_name">Account name</label>
+          <input id="id_payment_account_name" name="payment_account_name" type="text" required
+                 value="{{ state.payment_account_name|default:'' }}" class="form-control">
+        </div>
+      </div>
+
+      <h2 class="section-title" style="margin-top:1rem;">Agent</h2>
+      <div class="form-row">
+        <label>Is this property managed by an agent?</label>
+        <div style="display:flex;gap:1rem;">
+          <label class="settings-toggle"><input type="radio" name="uses_agent" value="no" {% if not state.uses_agent %}checked{% endif %}> No</label>
+          <label class="settings-toggle"><input type="radio" name="uses_agent" value="yes" {% if state.uses_agent %}checked{% endif %}> Yes</label>
+        </div>
+      </div>
+
+      <div id="agent-fields" class="form-grid" style="{% if not state.uses_agent %}display:none;{% endif %}">
+        <div class="form-row">
+          <label for="id_agent_name">Agent name</label>
+          <input id="id_agent_name" name="agent_name" type="text"
+                 value="{{ state.agent_name|default:'' }}" class="form-control">
+        </div>
+        <div class="form-row">
+          <label for="id_agent_phone">Agent phone</label>
+          <input id="id_agent_phone" name="agent_phone" type="tel"
+                 value="{{ state.agent_phone|default:'' }}" class="form-control">
+        </div>
+      </div>
+
+      <div class="action-row" style="margin-top:0;">
+        <a href="{% url 'dashboard:verify_start' %}" class="btn btn--outline">Back</a>
+        <button type="submit" class="btn btn--dark">Continue to Step 3</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll("input[name='uses_agent']").forEach(function (r) {
+    r.addEventListener("change", function () {
+      document.getElementById("agent-fields").style.display =
+        document.querySelector("input[name='uses_agent']:checked").value === "yes"
+          ? "grid" : "none";
+    });
+  });
+</script>
+{% endblock %}

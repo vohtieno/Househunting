@@ -1,41 +1,34 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ plan.name }} | Househunting</title>
-  <link rel="stylesheet" href="{% static 'css/admin/base.css' %}">
-</head>
-<body>
-  <main class="admin-main">
-    <div class="admin-container">
-      <a href="{% url 'subscriptions:plan_list' %}" class="back-link">&larr; Back to plans</a>
+{% extends "dashboard/owner/base.html" %}
+{% block title %}{{ plan.name }}{% endblock %}
 
-      <div class="card" style="margin-top:1rem;">
-        <div class="card__body">
-          <div class="detail-header">
-            <h1 class="page-title">{{ plan.name }}</h1>
-            <span class="badge badge--success">KES {{ plan.price_kes|floatformat:0 }}</span>
-          </div>
+{% block content %}
+<a href="{% url 'subscriptions:plan_list' %}" class="back-link">&larr; Back to plans</a>
 
-          <dl class="detail-grid">
-            <div><dt>Listing limit</dt><dd>{{ plan.max_listings }}</dd></div>
-            <div><dt>Duration</dt><dd>{{ plan.duration_days }} days</dd></div>
-            <div><dt>Price</dt><dd>KES {{ plan.price_kes }}</dd></div>
-            <div><dt>Status</dt><dd>{% if plan.is_active %}Active{% else %}Inactive{% endif %}</dd></div>
-          </dl>
-
-          <div class="action-row">
-            {% if request.user.is_authenticated and request.user.role == "OWNER" %}
-              <a href="{% url 'subscriptions:checkout' plan.pk %}" class="btn btn--dark">Subscribe</a>
-            {% else %}
-              <a href="{% url 'accounts:login' %}?next={% url 'subscriptions:checkout' plan.pk %}" class="btn btn--dark">Sign in to subscribe</a>
-            {% endif %}
-          </div>
-        </div>
-      </div>
+<div class="card" style="margin-top:1rem;">
+  <div class="card__body">
+    <div class="detail-header">
+      <h1 class="page-title">{{ plan.name }}</h1>
+      <span class="badge badge--success">KES {{ plan.price_kes|floatformat:0 }}</span>
     </div>
-  </main>
-</body>
-</html>
+
+    <dl class="detail-grid">
+      <div><dt>Listing limit</dt><dd>{{ plan.max_listings }}</dd></div>
+      <div><dt>Duration</dt><dd>{{ plan.duration_days }} days</dd></div>
+      <div><dt>Price</dt><dd>KES {{ plan.price_kes }}</dd></div>
+      <div><dt>Status</dt><dd>{% if plan.is_active %}Active{% else %}Inactive{% endif %}</dd></div>
+    </dl>
+
+    <div class="action-row">
+      {% if request.user.is_authenticated and request.user.role == "OWNER" %}
+        {% if allowed %}
+          <a href="{% url 'subscriptions:checkout' plan.pk %}" class="btn btn--dark">Subscribe</a>
+        {% else %}
+          <div class="message message--warning" style="margin-top:1rem;">{{ reason }}</div>
+        {% endif %}
+      {% else %}
+        <a href="{% url 'accounts:login' %}?next={% url 'subscriptions:checkout' plan.pk %}" class="btn btn--dark">Sign in to subscribe</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "dashboard/owner/base.html" %}
+{% block title %}Verification · Step 3 of 3{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Verification — Step 3 of 3</h1>
+    <p class="page-subtitle">Upload your documents and sign.</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:44rem;">
+  <div class="card__body">
+    <form method="post" enctype="multipart/form-data" class="form-stack">
+      {% csrf_token %}
+
+      <h2 class="section-title">Documents</h2>
+      <div class="form-grid">
+        <div class="form-row">
+          <label for="id_title_deed_document">Title Deed / Land Search</label>
+          <input id="id_title_deed_document" name="title_deed_document" type="file"
+                 accept=".pdf,.jpg,.jpeg,.png" class="form-control">
+          <div class="helptext">PDF, JPG, or PNG, max 10 MB.</div>
+        </div>
+        <div class="form-row">
+          <label for="id_house_document">House document</label>
+          <input id="id_house_document" name="house_document" type="file"
+                 accept=".pdf,.jpg,.jpeg,.png" class="form-control">
+          <div class="helptext">PDF, JPG, or PNG, max 10 MB.</div>
+        </div>
+      </div>
+
+      <h2 class="section-title" style="margin-top:1rem;">Digital signature</h2>
+      <div class="form-row">
+        <label for="id_signed_full_name">Full legal name (signature)</label>
+        <input id="id_signed_full_name" name="signed_full_name" type="text" required
+               placeholder="e.g. John Kamau" class="form-control">
+      </div>
+      <label class="settings-toggle">
+        <input type="checkbox" name="final_agree" value="yes" required>
+        I confirm all the information above is accurate and I accept the Terms &amp; Disclaimer.
+      </label>
+
+      <div class="action-row" style="margin-top:0;">
+        <a href="{% url 'dashboard:verify_property' %}" class="btn btn--outline">Back</a>
+        <button type="submit" class="btn btn--dark">Submit Verification</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

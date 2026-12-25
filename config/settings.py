@@ -107,7 +107,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "administration.context_processors.admin_notifications",
-                "dashboard.context_processors.owner_notifications",
+                "dashboard.context_processors.owner_context",
             ],
         },
     },

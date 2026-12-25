@@ -1,9 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.utils import timezone
 
 from accounts.models import User
 from payments.models import MpesaTransaction
@@ -21,22 +20,68 @@ def _owner_required(request):
     return None
 
 
+def can_subscribe(user, plan):
+    """
+    Returns (allowed: bool, reason: str).
+
+    Rules:
+    - If the owner has an active subscription:
+        - same plan → blocked ("already active")
+        - lower/equal price → blocked ("cannot downgrade")
+        - higher price → allowed (upgrade)
+    - No active subscription → allowed.
+    """
+    current = user.current_subscription()
+    if not current:
+        return True, ""
+
+    if current.plan_id == plan.id:
+        return False, (
+            f"You already have the '{current.plan.name}' plan active until "
+            f"{current.end_date:%Y-%m-%d}. You can't pay for the same plan again."
+        )
+
+    current_price = getattr(current.plan, "price_kes", 0) or 0
+    plan_price = getattr(plan, "price_kes", 0) or 0
+
+    if plan_price <= current_price:
+        return False, (
+            f"Your current plan ('{current.plan.name}') is equal or higher. "
+            f"Downgrades are not allowed — pick a higher-tier plan to upgrade."
+        )
+
+    return True, ""
+
+
 def plan_list(request):
-    """Public listing of active subscription plans."""
+    """Public plan list. Owners see their current plan and per-plan actions."""
     plans = SubscriptionPlan.objects.filter(is_active=True).order_by("price_kes")
     current = None
+    statuses = {}
     if request.user.is_authenticated and request.user.role == User.Role.OWNER:
         current = request.user.current_subscription()
+        for plan in plans:
+            allowed, reason = can_subscribe(request.user, plan)
+            statuses[plan.id] = {"allowed": allowed, "reason": reason}
+
     return render(
         request,
         "subscriptions/plan_list.html",
-        {"plans": plans, "current": current},
+        {"plans": plans, "current": current, "statuses": statuses},
     )
 
 
 def plan_detail(request, slug):
     plan = get_object_or_404(SubscriptionPlan, slug=slug, is_active=True)
-    return render(request, "subscriptions/plan_detail.html", {"plan": plan})
+    allowed, reason = True, ""
+    if request.user.is_authenticated and request.user.role == User.Role.OWNER:
+        allowed, reason = can_subscribe(request.user, plan)
+
+    return render(
+        request,
+        "subscriptions/plan_detail.html",
+        {"plan": plan, "allowed": allowed, "reason": reason},
+    )
 
 
 @login_required
@@ -46,6 +91,12 @@ def checkout(request, plan_id):
         return guard
 
     plan = get_object_or_404(SubscriptionPlan, pk=plan_id, is_active=True)
+
+    allowed, reason = can_subscribe(request.user, plan)
+    if not allowed:
+        messages.warning(request, reason)
+        return redirect(reverse("subscriptions:plan_list"))
+
     if request.method == "POST":
         form = SubscriptionCheckoutForm(request.POST)
         form.fields["plan_id"].initial = plan.pk
@@ -60,12 +111,14 @@ def checkout(request, plan_id):
             )
             messages.success(
                 request,
-                "Payment initiated. Enter the M-Pesa PIN on your phone to complete. "
+                "Payment initiated. Enter the M-Pesa PIN on your phone. "
                 "Your plan activates automatically once payment confirms.",
             )
             return redirect(reverse("subscriptions:history"))
     else:
-        form = SubscriptionCheckoutForm(initial={"plan_id": plan.pk, "phone": request.user.phone})
+        form = SubscriptionCheckoutForm(
+            initial={"plan_id": plan.pk, "phone": request.user.phone}
+        )
 
     return render(
         request,

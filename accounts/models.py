@@ -50,7 +50,6 @@ class User(AbstractUser):
         return self.role == self.Role.OWNER
 
     def current_subscription(self):
-        """Return the most recent still-valid UserSubscription or None."""
         now = timezone.now()
         return (
             self.subscriptions.filter(is_active=True, end_date__gte=now)
@@ -62,11 +61,6 @@ class User(AbstractUser):
         return self.current_subscription() is not None
 
     def listing_limit(self):
-        """How many active listings this owner may have right now.
-
-        Free tier (no active subscription) allows 1. Paid plans use
-        SubscriptionPlan.max_listings.
-        """
         sub = self.current_subscription()
         if sub and sub.plan:
             return sub.plan.max_listings
@@ -114,6 +108,15 @@ class OwnerVerification(models.Model):
     property_address = models.CharField(max_length=200)
     title_deed_document = models.FileField(upload_to="owner_verifications/title_deeds/")
     house_document = models.FileField(upload_to="owner_verifications/house_docs/")
+
+    # Added: ID card + signature
+    id_card_document = models.FileField(
+        upload_to="owner_verifications/id_cards/", blank=True, null=True
+    )
+    terms_accepted = models.BooleanField(default=False)
+    signed_full_name = models.CharField(max_length=200, blank=True)
+    terms_signed_at = models.DateTimeField(null=True, blank=True)
+
     status = models.CharField(
         max_length=15,
         choices=Status.choices,

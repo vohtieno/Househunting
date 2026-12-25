@@ -203,10 +203,31 @@ a.admin-header__user.is-active { background: var(--slate-100); color: var(--slat
    Layout shell
    ============================================================ */
 
-.admin-shell { flex: 1; display: flex; min-height: 0; position: relative; }
-.admin-main { flex: 1; min-width: 0; padding: 1rem; }
+.admin-shell {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+
+/* Small screens: reserve 4rem rail + 1rem gutter on the left so the
+   fixed sidebar never overlaps the content. */
+.admin-main {
+  flex: 1;
+  min-width: 0;
+  padding: 1rem 1rem 1rem 5rem;
+}
+@media (min-width: 640px) {
+  .admin-main { padding: 1.5rem 1.5rem 1.5rem 5.5rem; }
+}
+
+/* Desktop: sidebar is a sticky column inside the flex row — no extra
+   left padding needed. */
+@media (min-width: 1024px) {
+  .admin-main { padding: 1.5rem; }
+}
+
 .admin-container { width: 100%; max-width: 60rem; margin: 0 auto; }
-@media (min-width: 640px) { .admin-main { padding: 1.5rem; } }
 
 /* ============================================================
    Page headings

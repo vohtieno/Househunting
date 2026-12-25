@@ -1,52 +1,62 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Subscription Plans | Househunting</title>
-  <link rel="stylesheet" href="{% static 'css/admin/base.css' %}">
-</head>
-<body>
-  <main class="admin-main">
-    <div class="admin-container">
-      <div class="page-head">
-        <div>
-          <h1 class="page-title">Subscription Plans</h1>
-          <p class="page-subtitle">Pick a plan that matches how many listings you manage.</p>
-        </div>
-      </div>
+{% extends "dashboard/owner/base.html" %}
+{% block title %}Subscription Plans{% endblock %}
 
-      {% if current %}
-        <div class="message message--success" style="margin-bottom:1rem;">
-          You're on <strong>{{ current.plan.name }}</strong> until {{ current.end_date|date:"Y-m-d" }}.
-        </div>
-      {% endif %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Subscription Plans</h1>
+    <p class="page-subtitle">Pick a plan that matches how many listings you manage.</p>
+  </div>
+</div>
 
-      {% if plans %}
-        <div class="card-grid">
-          {% for plan in plans %}
-            <div class="card">
-              <div class="card__body">
-                <h2 class="section-title">{{ plan.name }}</h2>
-                <p class="page-subtitle" style="margin-bottom:0.75rem;">
-                  {{ plan.max_listings }} listing(s) allowed · {{ plan.duration_days }} days
-                </p>
-                <div class="stat__value" style="margin-bottom:1rem;">KES {{ plan.price_kes|floatformat:0 }}</div>
-                <a href="{% url 'subscriptions:plan_detail' plan.slug %}" class="btn btn--outline btn--sm">Details</a>
-                {% if request.user.is_authenticated and request.user.role == "OWNER" %}
-                  <a href="{% url 'subscriptions:checkout' plan.pk %}" class="btn btn--dark btn--sm">Subscribe</a>
+{% if current %}
+  <div class="message message--success" style="margin-bottom:1rem;">
+    You're on <strong>{{ current.plan.name }}</strong> until {{ current.end_date|date:"Y-m-d" }}.
+  </div>
+{% endif %}
+
+{% if plans %}
+  <div class="card-grid">
+    {% for plan in plans %}
+      {% with st=statuses|default_if_none:"" %}
+        <div class="card">
+          <div class="card__body">
+            <h2 class="section-title">{{ plan.name }}</h2>
+            <p class="page-subtitle" style="margin-bottom:0.75rem;">
+              {{ plan.max_listings }} listing(s) allowed · {{ plan.duration_days }} days
+            </p>
+            <div class="stat__value" style="margin-bottom:1rem;">KES {{ plan.price_kes|floatformat:0 }}</div>
+
+            {% if current and current.plan_id == plan.id %}
+              <span class="badge badge--success">Current plan</span>
+            {% else %}
+              {% if request.user.is_authenticated and request.user.role == "OWNER" %}
+                {% if statuses and statuses|length > 0 %}
+                  {% for pid, s in statuses.items %}
+                    {% if pid == plan.id %}
+                      {% if s.allowed %}
+                        <a href="{% url 'subscriptions:checkout' plan.pk %}" class="btn btn--dark btn--sm">Subscribe</a>
+                      {% else %}
+                        <span class="badge badge--warning">Not available</span>
+                        <div class="helptext" style="margin-top:0.5rem;">{{ s.reason }}</div>
+                      {% endif %}
+                    {% endif %}
+                  {% endfor %}
                 {% else %}
-                  <a href="{% url 'accounts:login' %}?next={% url 'subscriptions:checkout' plan.pk %}" class="btn btn--dark btn--sm">Sign in to subscribe</a>
+                  <a href="{% url 'subscriptions:checkout' plan.pk %}" class="btn btn--dark btn--sm">Subscribe</a>
                 {% endif %}
-              </div>
-            </div>
-          {% endfor %}
+              {% else %}
+                <a href="{% url 'accounts:login' %}?next={% url 'subscriptions:checkout' plan.pk %}" class="btn btn--dark btn--sm">Sign in to subscribe</a>
+              {% endif %}
+            {% endif %}
+
+            <a href="{% url 'subscriptions:plan_detail' plan.slug %}" class="btn btn--outline btn--sm">Details</a>
+          </div>
         </div>
-      {% else %}
-        <div class="empty-state">No plans available yet.</div>
-      {% endif %}
-    </div>
-  </main>
-</body>
-</html>
+      {% endwith %}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">No plans available yet.</div>
+{% endif %}
+{% endblock %}

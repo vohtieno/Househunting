@@ -21,9 +21,12 @@ class RegisterForm(forms.Form):
     role = forms.ChoiceField(choices=ROLE_CHOICES)
     username = forms.CharField(max_length=30)
     email = forms.EmailField()
-    phone = forms.CharField(max_length=20)
+    # Optional at the form layer — validation is role-dependent in clean()
+    phone = forms.CharField(max_length=20, required=False)
     preferred_location = forms.CharField(max_length=100, required=False)
-    budget = forms.DecimalField(max_digits=12, decimal_places=2, min_value=100, required=False)
+    budget = forms.DecimalField(
+        max_digits=12, decimal_places=2, min_value=100, required=False
+    )
     password = forms.CharField(widget=forms.PasswordInput)
     confirm_password = forms.CharField(widget=forms.PasswordInput)
 
@@ -38,7 +41,9 @@ class RegisterForm(forms.Form):
     def clean_username(self):
         username = self.cleaned_data["username"].strip()
         if not USERNAME_RE.match(username):
-            raise forms.ValidationError("Use 3-30 letters, numbers, dots, underscores, or hyphens.")
+            raise forms.ValidationError(
+                "Use 3-30 letters, numbers, dots, underscores, or hyphens."
+            )
         if User.objects.filter(username__iexact=username).exists():
             raise forms.ValidationError("Username is already taken.")
         return username
@@ -50,25 +55,33 @@ class RegisterForm(forms.Form):
         return email
 
     def clean_phone(self):
-        phone = re.sub(r"\s+", "", self.cleaned_data["phone"].strip())
+        phone = (self.cleaned_data.get("phone") or "").strip()
+        if not phone:
+            return ""
+        phone = re.sub(r"\s+", "", phone)
         if not PHONE_RE.match(phone):
             raise forms.ValidationError("Enter a valid Kenyan mobile number.")
         return phone
 
     def clean(self):
         cleaned_data = super().clean()
+        role = cleaned_data.get("role")
         password = cleaned_data.get("password")
         confirm_password = cleaned_data.get("confirm_password")
 
         if password and confirm_password and password != confirm_password:
             self.add_error("confirm_password", "Passwords do not match.")
 
+        # Phone is required for tenants/customers only.
+        if role == User.Role.CUSTOMER and not cleaned_data.get("phone"):
+            self.add_error("phone", "Phone number is required.")
+
         if password:
             candidate_user = User(
                 username=cleaned_data.get("username", ""),
                 email=cleaned_data.get("email", ""),
             )
-            validate_password(password, user=candidate_user)
+            validate_password(password, candidate_user)
 
         return cleaned_data
 
@@ -88,10 +101,17 @@ class OwnerVerificationForm(forms.ModelForm):
         fields = [
             "national_id",
             "chief_phone",
-            "property_address",        
+            "property_address",
             "title_deed_document",
             "house_document",
+            "id_card_document",
+            "signed_full_name",
         ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["id_card_document"].required = False
+        self.fields["signed_full_name"].required = False
 
     def clean_national_id(self):
         nid = self.cleaned_data["national_id"].strip()
@@ -102,10 +122,14 @@ class OwnerVerificationForm(forms.ModelForm):
     def clean_chief_phone(self):
         phone = re.sub(r"\s+", "", self.cleaned_data["chief_phone"].strip())
         if not PHONE_RE.match(phone):
-            raise forms.ValidationError("Enter a valid Kenyan phone number for the area Chief.")
+            raise forms.ValidationError(
+                "Enter a valid Kenyan phone number for the area Chief."
+            )
         return phone
 
-    def _validate_upload(self, uploaded_file, label):
+    def _validate_upload(self, uploaded_file, label, required=True):
+        if not uploaded_file and not required:
+            return uploaded_file
         if not uploaded_file:
             raise forms.ValidationError(f"{label} is required.")
         filename = uploaded_file.name.lower()

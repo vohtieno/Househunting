@@ -1,7 +1,7 @@
 /* ============================================================
    Househunting — Administration: SIDEBAR
    Small screens: 4rem icon rail → click to expand.
-   Desktop: 15rem sticky column, labels visible, hover reveals groups.
+   Desktop: 15rem sticky column, hover reveals groups.
    ============================================================ */
 
 .admin-sidebar-backdrop {
@@ -97,10 +97,58 @@
   transition: background 0.12s, color 0.12s;
 }
 .admin-sidebar__link svg { flex-shrink: 0; color: var(--slate-400); }
-.admin-sidebar__link:hover { background: var(--slate-100); color: var(--slate-900); }
+.admin-sidebar__link:hover {
+  background: var(--slate-100);
+  color: var(--slate-900);
+}
 .admin-sidebar__link:hover svg { color: var(--slate-700); }
-.admin-sidebar__link.is-active { background: var(--slate-900); color: #fff; font-weight: 600; }
+.admin-sidebar__link.is-active {
+  background: var(--slate-900);
+  color: #fff;
+  font-weight: 600;
+}
 .admin-sidebar__link.is-active svg { color: #fff; }
+
+/* ---------- Disabled nav links (before verification) ---------- */
+
+.admin-sidebar__link.is-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+  cursor: not-allowed;
+  user-select: none;
+}
+.admin-sidebar__link.is-disabled svg { color: var(--slate-300); }
+.admin-sidebar__link.is-disabled .admin-sidebar__label { color: var(--slate-400); }
+
+/* ---------- Owner-specific dimming when unverified ---------- */
+
+/* Everything except the primary Dashboard link gets dimmed via the
+   `.owner-sidebar--unverified` wrapper class. The primary link keeps
+   full opacity and stays clickable. */
+
+.owner-sidebar--unverified .admin-sidebar__link:not(.owner-primary-link) {
+  opacity: 0.4;
+  pointer-events: none;
+  user-select: none;
+}
+.owner-sidebar--unverified .admin-sidebar__link:not(.owner-primary-link) svg {
+  color: var(--slate-300);
+}
+.owner-sidebar--unverified .admin-sidebar__link:not(.owner-primary-link) .admin-sidebar__label {
+  color: var(--slate-400);
+}
+
+.owner-sidebar--unverified .owner-primary-link {
+  opacity: 1;
+}
+.owner-sidebar--unverified .owner-primary-link:not(.is-active) {
+  color: var(--slate-900);
+}
+.owner-sidebar--unverified .owner-primary-link:not(.is-active) svg {
+  color: var(--slate-700);
+}
+
+/* ---------- Collapsible groups (admin sidebar) ---------- */
 
 .nav-group { margin-top: 0.125rem; }
 
@@ -122,9 +170,17 @@
   text-align: left;
   transition: background 0.12s, color 0.12s;
 }
-.nav-group__toggle:hover { background: var(--slate-100); color: var(--slate-900); }
+.nav-group__toggle:hover {
+  background: var(--slate-100);
+  color: var(--slate-900);
+}
 
-.nav-group__label { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }
+.nav-group__label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
 .nav-group__label svg { flex-shrink: 0; color: var(--slate-400); }
 .nav-group__toggle:hover .nav-group__label svg { color: var(--slate-700); }
 
@@ -157,8 +213,17 @@
   color: var(--slate-600);
   transition: background 0.12s, color 0.12s;
 }
-.admin-sidebar__sublink:hover { background: var(--slate-100); color: var(--slate-900); }
-.admin-sidebar__sublink.is-active { background: var(--slate-900); color: #fff; font-weight: 600; }
+.admin-sidebar__sublink:hover {
+  background: var(--slate-100);
+  color: var(--slate-900);
+}
+.admin-sidebar__sublink.is-active {
+  background: var(--slate-900);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ---------- Footer ---------- */
 
 .admin-sidebar__footer {
   flex-shrink: 0;
@@ -182,9 +247,16 @@
   transition: background 0.12s, color 0.12s;
 }
 .admin-sidebar__link--footer svg { flex-shrink: 0; color: var(--slate-400); }
-.admin-sidebar__link--footer:hover { background: var(--slate-100); color: var(--slate-900); }
+.admin-sidebar__link--footer:hover {
+  background: var(--slate-100);
+  color: var(--slate-900);
+}
 .admin-sidebar__link--footer:hover svg { color: var(--slate-700); }
-.admin-sidebar__link--footer.is-active { background: var(--slate-900); color: #fff; font-weight: 600; }
+.admin-sidebar__link--footer.is-active {
+  background: var(--slate-900);
+  color: #fff;
+  font-weight: 600;
+}
 .admin-sidebar__link--footer.is-active svg { color: #fff; }
 
 .admin-sidebar__logout {
@@ -202,7 +274,7 @@
 }
 
 /* ============================================================
-   Small-screen rail — only below 1024px
+   Small-screen rail behaviour — only below 1024px
    ============================================================ */
 
 @media (max-width: 1023px) {
@@ -243,7 +315,6 @@
   .admin-sidebar-backdrop { display: none; }
   .admin-sidebar__head { display: none !important; }
 
-  /* Force labels/chevrons visible regardless of is-open */
   .admin-sidebar .admin-sidebar__label { display: inline; }
   .admin-sidebar .nav-group__chevron { display: inline-block; }
 

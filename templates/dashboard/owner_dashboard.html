@@ -24,64 +24,22 @@
   <div class="card" style="max-width:40rem;">
     <div class="card__body">
       <div class="detail-header">
-        <h2 class="section-title" style="margin:0;">Owner Verification Details</h2>
+        <h2 class="section-title" style="margin:0;">Owner Verification</h2>
         {% if verification %}
           <span class="table__chip table__chip--{{ verification.status|lower }}">{{ verification.get_status_display }}</span>
         {% endif %}
       </div>
 
-      {% if verification_form.errors %}
-        <div class="message message--error" style="margin-bottom:1rem;">
-          {% for field, errors in verification_form.errors.items %}
-            {% for error in errors %}<div><strong>{{ field|title }}:</strong> {{ error }}</div>{% endfor %}
-          {% endfor %}
-        </div>
+      {% if verification and verification.status == "PENDING" %}
+        <p class="page-subtitle" style="margin-bottom:1rem;">
+          Your documents are under review. We'll update your dashboard once approved.
+        </p>
+      {% else %}
+        <p class="page-subtitle" style="margin-bottom:1rem;">
+          Complete a quick 3-step verification to unlock property tools.
+        </p>
+        <a href="{% url 'dashboard:verify_start' %}" class="btn btn--dark">Start Verification</a>
       {% endif %}
-
-      <form method="post" enctype="multipart/form-data" class="form-stack">
-        {% csrf_token %}
-
-        <div class="form-grid">
-          <div class="form-row">
-            <label for="id_national_id">National ID Number</label>
-            <input id="id_national_id" type="text" name="national_id"
-                   value="{{ verification_form.national_id.value|default:'' }}"
-                   placeholder="12345678" required class="form-control">
-          </div>
-          <div class="form-row">
-            <label for="id_chief_phone">Chief Phone Number</label>
-            <input id="id_chief_phone" type="tel" name="chief_phone"
-                   value="{{ verification_form.chief_phone.value|default:'' }}"
-                   placeholder="0712345678" required class="form-control">
-          </div>
-        </div>
-
-        <div class="form-row">
-          <label for="id_property_address">Land / Property Location</label>
-          <input id="id_property_address" type="text" name="property_address"
-                 value="{{ verification_form.property_address.value|default:'' }}"
-                 placeholder="Njoro, Nakuru" required class="form-control">
-        </div>
-
-        <div class="form-grid">
-          <div class="form-row">
-            <label for="id_title_deed_document">Land Title Deed</label>
-            <input id="id_title_deed_document" type="file" name="title_deed_document"
-                   accept=".pdf,.jpg,.jpeg,.png" {% if not verification %}required{% endif %}
-                   class="form-control">
-          </div>
-          <div class="form-row">
-            <label for="id_house_document">House Document</label>
-            <input id="id_house_document" type="file" name="house_document"
-                   accept=".pdf,.jpg,.jpeg,.png" {% if not verification %}required{% endif %}
-                   class="form-control">
-          </div>
-        </div>
-
-        <div class="action-row" style="margin-top:0;">
-          <button type="submit" class="btn btn--dark">Submit for Verification</button>
-        </div>
-      </form>
     </div>
   </div>
 {% else %}
